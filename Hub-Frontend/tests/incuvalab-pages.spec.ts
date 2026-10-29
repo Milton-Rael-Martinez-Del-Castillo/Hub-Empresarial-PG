@@ -14,7 +14,6 @@ const PAGINAS_PUBLICAS = [
   '/eventos',
   '/contact',
   '/developers',
-  '/crowdfunding',
 ];
 
 for (const path of PAGINAS_PUBLICAS) {

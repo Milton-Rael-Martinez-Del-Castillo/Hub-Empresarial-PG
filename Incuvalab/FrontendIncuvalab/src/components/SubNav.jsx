@@ -21,7 +21,6 @@ const SubNav = () => {
   const menuItems = [
     { name: 'Acerca de nosotros', path: '/quienes-somos' },
     { name: 'Nuestros servicios', path: '/servicios', isDropdown: true },
-    { name: 'Crowd Funding', path: '/crowdfunding' },
     { name: 'Mentores', path: '/mentoring' },
     { name: 'Eventos', path: '/eventos' }
   ];

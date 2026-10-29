@@ -1,6 +1,6 @@
 // src/App.jsx
 import React from "react";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Navbar from "./components/NavBar";
 import SubNav from "./components/SubNav";
 import Footer from "./components/Footer";
@@ -24,7 +24,6 @@ import AdminDashboard from "./components/pages/admin/AdminDashboard";
 import ProtectedRoute from './components/ProtectedRoute';
 import ForgotPassword from "./components/login/ForgotPassword";
 import Help from "./components/login/Help";
-import CrowdFunding from "./components/pages/CrowdFunding";
 import { AuthProvider } from './components/login/AuthContext';
 import CourseDetail from "./components/pages/courseDetail/CourseDetail";
 import CourseContent from "./components/pages/courseContent/CourseContent";
@@ -71,7 +70,7 @@ function AppContent() {
           <Route path="/servicios/moocs/:courseId" element={<CourseDetail />} />
           <Route path="/crud-revenue" element={<CrudRevenue />} />
           <Route path="/crud-partner" element={<CrudPartner />} />
-          <Route path="/crowdfunding" element={<CrowdFunding />} />
+          <Route path="/crowdfunding" element={<Navigate to="/" replace />} />
           <Route
             path="/curso/:courseId/contenido"
             element={
