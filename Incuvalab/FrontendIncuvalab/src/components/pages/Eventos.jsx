@@ -2,6 +2,15 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 
+const parseFecha = (fecha) => {
+  if (!fecha) return null;
+  // La API devuelve "YYYY-MM-DDT00:00:00.000Z"; cortar la hora evita
+  // el desfase de un día que produce la zona horaria.
+  const soloFecha = String(fecha).slice(0, 10);
+  const parsed = new Date(`${soloFecha}T00:00:00`);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
 export default function Eventos() {
   const [eventos, setEventos] = useState({});
   const [meses, setMeses] = useState([]);
@@ -52,22 +61,25 @@ export default function Eventos() {
         }
         const data = await response.json();
         
-        // Organizar los eventos por mes
+        // Organizar los eventos por mes y año
         const eventosPorMes = {};
-        const mesesUnicos = new Set();
+        const mesesUnicos = [];
         
         data.forEach((evento, index) => {
-          const fecha = new Date(evento.fecha_evento);
-          const nombreMes = fecha.toLocaleString('es-ES', { month: 'long' }).toUpperCase();
+          const fecha = parseFecha(evento.fecha_evento);
+          const etiqueta = fecha
+            ? `${fecha.toLocaleString('es-ES', { month: 'long' }).toUpperCase()} ${fecha.getFullYear()}`
+            : 'SIN FECHA';
           
-          if (!eventosPorMes[nombreMes]) {
-            eventosPorMes[nombreMes] = [];
+          if (!eventosPorMes[etiqueta]) {
+            eventosPorMes[etiqueta] = [];
+            mesesUnicos.push(etiqueta);
           }
           
-          // Crear un ID único para cada evento usando el índice y la fecha
-          const eventoId = `${nombreMes}-${index}-${fecha.getTime()}`;
+          // Crear un ID único para cada evento
+          const eventoId = `${etiqueta}-${evento.id ?? index}-${fecha ? fecha.getTime() : 'sin-fecha'}`;
           
-          eventosPorMes[nombreMes].push({
+          eventosPorMes[etiqueta].push({
             id: eventoId,
             titulo: evento.titulo,
             lugar: evento.lugar,
@@ -75,15 +87,22 @@ export default function Eventos() {
             descripcion: evento.descripcion,
             fecha: evento.fecha_evento
           });
-          
-          mesesUnicos.add(nombreMes);
         });
         
         setEventos(eventosPorMes);
-        setMeses(Array.from(mesesUnicos));
+        setMeses(mesesUnicos);
         
-        if (mesesUnicos.size > 0) {
-          setMesActivo(Array.from(mesesUnicos)[0]);
+        if (mesesUnicos.length > 0) {
+          // Abrir por defecto el próximo mes con eventos futuros
+          const hoy = new Date();
+          hoy.setHours(0, 0, 0, 0);
+          const proximoMes = mesesUnicos.find((mes) =>
+            eventosPorMes[mes].some((evento) => {
+              const fecha = parseFecha(evento.fecha);
+              return fecha && fecha >= hoy;
+            })
+          );
+          setMesActivo(proximoMes || mesesUnicos[mesesUnicos.length - 1]);
         }
         
         setLoading(false);
@@ -156,7 +175,7 @@ export default function Eventos() {
     <div className="min-h-screen bg-gray-100 p-5 flex flex-col lg:flex-row gap-6">
       {/* Columna de meses */}
       <div className="w-full lg:w-1/2 px-10">
-        <h2 className="text-3xl font-bold text-center mb-8">EVENTOS 2025</h2>
+        <h2 className="text-3xl font-bold text-center mb-8">CALENDARIO DE EVENTOS</h2>
         <div className="relative w-full max-w-3xl mx-auto">
           {/* Línea central */}
           <div className="absolute left-1/2 transform -translate-x-1/2 h-full w-6 bg-cyan-500 rounded"></div>
@@ -203,7 +222,7 @@ export default function Eventos() {
               {eventos[mesActivo]?.map((evento, idx) => (
                 <div key={idx} style={{ backgroundColor: '#880043' }} className="text-white p-4 rounded-lg">
                   <h4 className="font-bold mb-1">{evento.titulo}</h4>
-                  {evento.fecha && <p><strong>Fecha:</strong> {new Date(evento.fecha).toLocaleDateString('es-ES')}</p>}
+                  {parseFecha(evento.fecha) && <p><strong>Fecha:</strong> {parseFecha(evento.fecha).toLocaleDateString('es-ES')}</p>}
                   {evento.lugar && <p><strong>Lugar:</strong> {evento.lugar}</p>}
                   {evento.hora && <p><strong>Hora:</strong> {evento.hora}</p>}
                   <p>{evento.descripcion}</p>
