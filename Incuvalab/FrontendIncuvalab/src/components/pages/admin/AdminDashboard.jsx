@@ -5,6 +5,7 @@ import AdminMentors from "../admin/AdminMentors";
 import AdminInspiring from "../admin/AdminInspiring";
 import AdminRevenue from "../admin/AdminRevenue";
 import AdminEvents from "../admin/AdminEvents";
+import AdminEventRegistrations from "../admin/AdminEventRegistrations";
 import AdminChallenger from "../admin/AdminChallenger";
 import AdminLearning from "../admin/AdminLearning";
 import AdminContacto from "../admin/AdminContacto";
@@ -716,6 +717,12 @@ function AdminDashboard() {
             Gestión de Eventos
           </button>
           <button
+            onClick={() => setActiveSection('eventRegistrations')}
+            className={`px-4 py-2 rounded hover:bg-[#6d0a2b] hover:text-white ${activeSection === 'eventRegistrations' ? 'bg-[#8B0D37] text-white' : 'bg-gray-200 text-gray-800'}`}
+          >
+            Registros a Eventos
+          </button>
+          <button
             onClick={() => setActiveSection('challenger')}
             className={`px-4 py-2 rounded hover:bg-[#6d0a2b] hover:text-white ${activeSection === 'challenger' ? 'bg-[#8B0D37] text-white' : 'bg-gray-200 text-gray-800'}`}
           >
@@ -804,6 +811,10 @@ function AdminDashboard() {
             handleEdit={handleEventEdit}
             handleDelete={handleEventDelete}
           />
+        )}
+
+        {activeSection === 'eventRegistrations' && (
+          <AdminEventRegistrations />
         )}
 
         {activeSection === 'challenger' && (

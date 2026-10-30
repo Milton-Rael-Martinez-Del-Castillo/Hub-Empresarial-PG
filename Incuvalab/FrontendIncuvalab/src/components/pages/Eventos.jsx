@@ -20,7 +20,10 @@ export default function Eventos() {
   const [error, setError] = useState(null);
   const [asistenciasRegistradas, setAsistenciasRegistradas] = useState(new Set());
   const [eventoConfirmado, setEventoConfirmado] = useState(null);
-  const [registrandoAsistencia, setRegistrandoAsistencia] = useState(false);
+  const [accionModal, setAccionModal] = useState("registro");
+  const [procesandoEvento, setProcesandoEvento] = useState(null);
+  const [eventoACancelar, setEventoACancelar] = useState(null);
+  const [errorAccion, setErrorAccion] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const navigate = useNavigate();
@@ -34,6 +37,13 @@ export default function Eventos() {
             headers: { Authorization: `Bearer ${token}` }
           });
           setIsAuthenticated(response.data.isAuthenticated);
+
+          if (response.data.isAuthenticated) {
+            const asistencias = await axios.get('http://localhost:8000/api/eventos/mis-asistencias', {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            setAsistenciasRegistradas(new Set(asistencias.data));
+          }
         } else {
           setIsAuthenticated(false);
         }
@@ -60,12 +70,20 @@ export default function Eventos() {
           throw new Error('Error al obtener los eventos');
         }
         const data = await response.json();
-        
+
+        // Solo se muestran eventos con fecha válida de hoy en adelante
+        const ahora = new Date();
+        const hoyISO = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, "0")}-${String(ahora.getDate()).padStart(2, "0")}`;
+        const eventosProximos = data.filter((evento) => {
+          if (!evento.fecha_evento) return false;
+          return String(evento.fecha_evento).slice(0, 10) >= hoyISO;
+        });
+
         // Organizar los eventos por mes y año
         const eventosPorMes = {};
         const mesesUnicos = [];
         
-        data.forEach((evento, index) => {
+        eventosProximos.forEach((evento, index) => {
           const fecha = parseFecha(evento.fecha_evento);
           const etiqueta = fecha
             ? `${fecha.toLocaleString('es-ES', { month: 'long' }).toUpperCase()} ${fecha.getFullYear()}`
@@ -76,11 +94,8 @@ export default function Eventos() {
             mesesUnicos.push(etiqueta);
           }
           
-          // Crear un ID único para cada evento
-          const eventoId = `${etiqueta}-${evento.id ?? index}-${fecha ? fecha.getTime() : 'sin-fecha'}`;
-          
           eventosPorMes[etiqueta].push({
-            id: eventoId,
+            id: evento.id ?? `${etiqueta}-${index}`,
             titulo: evento.titulo,
             lugar: evento.lugar,
             hora: evento.hora,
@@ -116,23 +131,96 @@ export default function Eventos() {
     fetchEventos();
   }, []);
 
-  const handleAsistencia = async (eventoId, eventoTitulo) => {
+  const esEventoPasado = (evento) => {
+    const fechaISO = evento.fecha ? String(evento.fecha).slice(0, 10) : "";
+    if (!fechaISO) return true;
+    const ahora = new Date();
+    const hoyISO = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, "0")}-${String(ahora.getDate()).padStart(2, "0")}`;
+    return fechaISO < hoyISO;
+  };
+
+  const mostrarConfirmacion = (accion) => {
+    setAccionModal(accion);
+    setShowModal(true);
+    setTimeout(() => setShowModal(false), 3000);
+  };
+
+  const handleToggleAsistencia = async (evento) => {
     if (!isAuthenticated) {
       setShowLoginModal(true);
       return;
     }
 
-    if (!asistenciasRegistradas.has(eventoId)) {
-      setRegistrandoAsistencia(true);
-      
-      // Simulamos una llamada a la API con un retraso
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      setAsistenciasRegistradas(new Set(asistenciasRegistradas).add(eventoId));
-      setEventoConfirmado(eventoTitulo);
-      setRegistrandoAsistencia(false);
-      setShowModal(true);
-      setTimeout(() => setShowModal(false), 3000);
+    if (procesandoEvento) return;
+    setErrorAccion("");
+
+    if (esEventoPasado(evento)) {
+      setErrorAccion("No puedes registrarte ni modificar tu asistencia en un evento que ya pasó.");
+      return;
+    }
+
+    if (asistenciasRegistradas.has(evento.id)) {
+      setEventoACancelar(evento);
+      return;
+    }
+
+    try {
+      setProcesandoEvento(evento.id);
+      const token = localStorage.getItem('token');
+
+      await axios.post(
+        `http://localhost:8000/api/eventos/${evento.id}/asistencia`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      setAsistenciasRegistradas((prev) => new Set(prev).add(evento.id));
+      setEventoConfirmado(evento.titulo);
+      mostrarConfirmacion("registro");
+    } catch (err) {
+      console.error('Error al registrar asistencia:', err);
+      if (err.response?.status === 401) {
+        setShowLoginModal(true);
+      } else {
+        setErrorAccion(err.response?.data?.message || "No se pudo registrar la asistencia.");
+      }
+    } finally {
+      setProcesandoEvento(null);
+    }
+  };
+
+  const confirmarCancelacion = async () => {
+    if (!eventoACancelar) return;
+
+    try {
+      setProcesandoEvento(eventoACancelar.id);
+      setErrorAccion("");
+      const token = localStorage.getItem('token');
+
+      await axios.delete(
+        `http://localhost:8000/api/eventos/${eventoACancelar.id}/asistencia`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      setAsistenciasRegistradas((prev) => {
+        const siguiente = new Set(prev);
+        siguiente.delete(eventoACancelar.id);
+        return siguiente;
+      });
+      setEventoConfirmado(eventoACancelar.titulo);
+      setEventoACancelar(null);
+      mostrarConfirmacion("cancelacion");
+    } catch (err) {
+      console.error('Error al cancelar asistencia:', err);
+      if (err.response?.status === 401) {
+        setEventoACancelar(null);
+        setShowLoginModal(true);
+      } else {
+        setErrorAccion(err.response?.data?.message || "No se pudo cancelar la asistencia.");
+        setEventoACancelar(null);
+      }
+    } finally {
+      setProcesandoEvento(null);
     }
   };
 
@@ -215,7 +303,16 @@ export default function Eventos() {
       {/* Información de eventos */}
       <div className="w-full lg:w-2/3 bg-[#880043] shadow rounded-lg p-6">
         <h2 className="text-2xl font-bold mb-6 text-white text-center">INFORMACION DE LOS EVENTOS</h2>
-        {mesActivo && (
+        {errorAccion && (
+          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+            {errorAccion}
+          </div>
+        )}
+        {meses.length === 0 ? (
+          <div className="bg-white bg-opacity-10 border border-white border-dashed rounded-lg p-8 text-center text-white">
+            No hay eventos próximos disponibles por el momento.
+          </div>
+        ) : mesActivo && (
           <>
             <h3 className="text-xl font-bold text-white mb-4">{mesActivo}</h3>
             <div className="space-y-6">
@@ -227,15 +324,15 @@ export default function Eventos() {
                   {evento.hora && <p><strong>Hora:</strong> {evento.hora}</p>}
                   <p>{evento.descripcion}</p>
                   <button 
-                    className={`mt-3 px-4 py-2 text-white rounded flex items-center justify-center min-w-40 ${
+                    className={`mt-3 px-4 py-2 text-white rounded flex items-center justify-center min-w-40 disabled:opacity-70 disabled:cursor-not-allowed ${
                       asistenciasRegistradas.has(evento.id) 
-                        ? 'bg-gray-500 cursor-not-allowed' 
+                        ? 'bg-red-600 hover:bg-red-700' 
                         : 'bg-cyan-500 hover:bg-cyan-600'
                     }`} 
-                    onClick={() => handleAsistencia(evento.id, evento.titulo)}
-                    disabled={asistenciasRegistradas.has(evento.id) || registrandoAsistencia}
+                    onClick={() => handleToggleAsistencia(evento)}
+                    disabled={Boolean(procesandoEvento)}
                   >
-                    {registrandoAsistencia && asistenciasRegistradas.has(evento.id) === false ? (
+                    {procesandoEvento === evento.id ? (
                       <>
                         <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
@@ -244,7 +341,7 @@ export default function Eventos() {
                         Procesando...
                       </>
                     ) : asistenciasRegistradas.has(evento.id) ? (
-                      'ASISTENCIA YA REGISTRADA'
+                      'CANCELAR ASISTENCIA'
                     ) : (
                       'REGISTRAR ASISTENCIA'
                     )}
@@ -261,14 +358,59 @@ export default function Eventos() {
         <div className="fixed inset-0 bg-black bg-opacity-40 flex justify-center items-center z-50">
           <div className="bg-white p-6 rounded-lg shadow-xl text-center max-w-sm w-full">
             <div className="mb-4">
-              <svg className="mx-auto h-12 w-12 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
+              {accionModal === "cancelacion" ? (
+                <svg className="mx-auto h-12 w-12 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              ) : (
+                <svg className="mx-auto h-12 w-12 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+              )}
             </div>
-            <h2 className="text-2xl font-bold mb-2 text-green-700">¡Asistencia registrada con éxito!</h2>
-            <p className="text-gray-700 mb-4">Has confirmado tu asistencia al evento:</p>
-            <p className="font-semibold text-lg text-gray-900 mb-4">"{eventoConfirmado}"</p>
-            <p className="text-gray-600">Gracias por tu participación.</p>
+            {accionModal === "cancelacion" ? (
+              <>
+                <h2 className="text-2xl font-bold mb-2 text-red-700">Asistencia cancelada</h2>
+                <p className="text-gray-700 mb-4">Has cancelado tu registro al evento:</p>
+                <p className="font-semibold text-lg text-gray-900 mb-4">"{eventoConfirmado}"</p>
+                <p className="text-gray-600">Puedes volver a registrarte mientras el evento no haya pasado.</p>
+              </>
+            ) : (
+              <>
+                <h2 className="text-2xl font-bold mb-2 text-green-700">¡Asistencia registrada con éxito!</h2>
+                <p className="text-gray-700 mb-4">Has confirmado tu asistencia al evento:</p>
+                <p className="font-semibold text-lg text-gray-900 mb-4">"{eventoConfirmado}"</p>
+                <p className="text-gray-600">Gracias por tu participación.</p>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal para confirmar la cancelación */}
+      {eventoACancelar && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded-lg shadow-xl max-w-md w-full">
+            <h3 className="text-xl font-bold mb-2 text-gray-900">¿Cancelar tu asistencia?</h3>
+            <p className="text-gray-700 mb-4">
+              Vas a desmarcar tu registro al evento <strong>"{eventoACancelar.titulo}"</strong>.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 sm:justify-end">
+              <button
+                onClick={() => setEventoACancelar(null)}
+                className="px-4 py-2 rounded-lg font-medium bg-gray-200 text-gray-800 hover:bg-gray-300"
+                disabled={Boolean(procesandoEvento)}
+              >
+                Mantener registro
+              </button>
+              <button
+                onClick={confirmarCancelacion}
+                className="px-4 py-2 rounded-lg font-medium bg-red-600 text-white hover:bg-red-700 disabled:opacity-70"
+                disabled={Boolean(procesandoEvento)}
+              >
+                Sí, cancelar
+              </button>
+            </div>
           </div>
         </div>
       )}
