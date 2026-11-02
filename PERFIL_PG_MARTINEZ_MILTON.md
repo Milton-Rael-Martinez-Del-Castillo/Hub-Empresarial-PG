@@ -84,7 +84,7 @@ Implementar un módulo de registro y autenticación de usuarios en Incuvalab, qu
 
 Desarrollar un Hub empresarial central que permita la navegación e integración de los módulos UMA, NAE e Incuvalab, así como el acceso a la plataforma externa de crowdfunding, incorporando un panel de administración para la gestión de solicitudes y contenidos.
 
-Desarrollar los módulos UMA y NAE: UMA como espacio informativo con formulario de solicitud de desarrollo tecnológico, y NAE con carrusel de casos de éxito administrable y formulario de solicitud de asesoría, ambos con persistencia en base de datos.
+Desarrollar los módulos UMA y NAE: UMA como espacio informativo con formulario de solicitud de desarrollo tecnológico y NAE con formulario de solicitud de asesoría, ambos con carrusel de casos de éxito administrable, persistencia en base de datos y administración desde el panel del Hub.
 
 Desarrollar el módulo Incuvalab para la incubación de emprendimientos, mediante la gestión de mentores y mentees, la asignación de tareas por fases (Preincubación, Incubación y Lanzamiento), la entrega de avances, el catálogo de cursos MOOC con contenido multimedia y un panel administrativo para la gestión de contenidos institucionales y formularios de captación.
 
@@ -100,7 +100,7 @@ Registro e inicio de sesión con autenticación segura.
 
 Contraseñas almacenadas con hash (bcrypt) y sesiones gestionadas mediante tokens JWT.
 
-Gestión de roles: Administrador, Mentor, Emprendedor, Estudiante e Institución. El registro público permite únicamente los roles Emprendedor, Estudiante e Institución; los roles Mentor y Administrador se asignan desde la administración del sistema.
+Gestión de roles: Administrador, Mentor, Emprendedor, Estudiante e Institución. El registro público permite únicamente los roles Emprendedor, Estudiante e Institución; los roles Mentor y Administrador se asignan de forma manual en la base de datos en la versión actual, ya que no existe una interfaz de gestión de usuarios.
 
 Verificación de sesión activa y recuperación de contraseña mediante la validación del correo registrado y el establecimiento de una nueva contraseña.
 
@@ -112,17 +112,17 @@ Página central con acceso a los módulos UMA, NAE, Incuvalab y a la plataforma 
 
 Páginas informativas de los módulos y enlaces de navegación a las aplicaciones Incuvalab (puerto 8081) y crowdfunding (puerto 8082).
 
-Panel de administración protegido por autenticación, con la gestión de solicitudes UMA y NAE, el mantenimiento de los casos de éxito del carrusel NAE y la consulta de solo lectura de los mentores registrados en Incuvalab y de los proyectos de la plataforma de crowdfunding.
+Panel de administración protegido por autenticación, con la gestión de solicitudes UMA y NAE, el mantenimiento de los casos de éxito de los carruseles NAE y UMA y la consulta de solo lectura de los mentores registrados en Incuvalab y de los proyectos de la plataforma de crowdfunding.
 
 El Hub no registra proyectos propios: la captación de solicitudes se realiza mediante los formularios de UMA y NAE, mientras que la gestión de emprendimientos y mentorías corresponde a Incuvalab.
 
 ## 5.3. MÓDULOS UMA Y NAE
 
-UMA: página informativa de la Unidad de Desarrollos Tecnológicos y formulario de solicitud de desarrollo tecnológico (nombre, correo y mensaje), con persistencia en base de datos y administración desde el panel del Hub.
+UMA: página informativa de la Unidad de Desarrollos Tecnológicos, carrusel público de casos de éxito administrable desde el panel del Hub y formulario de solicitud de desarrollo tecnológico (nombre, correo y mensaje), con persistencia en base de datos y administración de solicitudes y casos desde el panel del Hub.
 
 NAE: carrusel público de casos de éxito administrable desde el panel del Hub y formulario de solicitud de asesoría (nombre y correo), con persistencia en base de datos, listado y eliminación por parte del administrador.
 
-Ambos módulos comparten la identidad visual del Hub y su información se presenta dentro de la misma aplicación.
+Ambos módulos comparten la identidad visual del Hub, cuentan con un carrusel de casos de éxito administrable y su información se presenta dentro de la misma aplicación.
 
 ## 5.4. MÓDULO INCUVALAB (INCUBACIÓN DE PROYECTOS)
 
@@ -160,7 +160,7 @@ Formularios públicos de captación de contacto, revenue (solicitudes de inversi
 
 ### 5.4.5. Panel de administración
 
-Secciones para la gestión de mentores, inspiring talks, empresas/servicios (rotulada como “Revenue”), eventos, challengers, contactos y el reporte de mentees; el acceso está restringido al rol Administrador.
+Secciones para la gestión de mentores, inspiring talks, empresas/servicios (rotulada como “Revenue”), eventos, registros a eventos, challengers, contactos y el reporte de mentees; el acceso está restringido al rol Administrador.
 
 ### 5.4.6. Limitaciones de la versión actual
 
@@ -360,13 +360,13 @@ Las pruebas unitarias desempeñan un papel crucial en el control de calidad de
 
 Las pruebas unitarias permiten aislar fallos rápidamente y asegurar la correcta ejecución del código ante cambios constantes.
 
-En el presente sistema, las pruebas unitarias se aplican sobre los controladores y servicios de los backends mediante Jest y Supertest. En Incuvalab cubren el inicio de sesión (usuario inexistente, contraseña incorrecta, emisión de token con rol), la verificación de sesión, la validación de la nueva contraseña, el registro de usuarios (campos vacíos, contraseña débil, roles privilegiados no registrables, correo duplicado) y el control de rol Mentor en la creación y consulta de cursos. En el Hub cubren el inicio de sesión del administrador, la verificación de sesión, el acceso a rutas protegidas, las solicitudes NAE y UMA y el CRUD de casos de éxito del carrusel NAE. En el frontend se utilizan pruebas con Vitest y Testing Library para las rutas protegidas y el formulario de registro de Incuvalab, y para el cliente de API y la protección del panel del Hub. La lógica propia de la plataforma externa de crowdfunding queda fuera del alcance de estas pruebas, al tratarse de un sistema de integración y no de desarrollo propio.
+En el presente sistema, las pruebas unitarias se aplican sobre los controladores y servicios de los backends mediante Jest y Supertest. En Incuvalab cubren el inicio de sesión (usuario inexistente, contraseña incorrecta, emisión de token con rol), la verificación de sesión, la validación de la nueva contraseña, el registro de usuarios (campos vacíos, contraseña débil, roles privilegiados no registrables, correo duplicado) y el control de rol Mentor en la creación y consulta de cursos. En el Hub cubren el inicio de sesión del administrador, la verificación de sesión, el acceso a rutas protegidas, las solicitudes NAE y UMA y el CRUD de casos de éxito de los carruseles NAE y UMA. En el frontend se utilizan pruebas con Vitest y Testing Library para las rutas protegidas y el formulario de registro de Incuvalab, y para el cliente de API y la protección del panel del Hub. La lógica propia de la plataforma externa de crowdfunding queda fuera del alcance de estas pruebas, al tratarse de un sistema de integración y no de desarrollo propio.
 
 ### 7.4.2. PRUEBAS DE USABILIDAD
 
 Este método es una de las herramientas más populares para evaluar la experiencia del usuario. Concentra los esfuerzos de evaluación en los aspectos de la funcionalidad que representan más preocupación e incertidumbre con respecto a cómo los interpretará un usuario y así detectar y analizar problemas de uso.
 
-Dado que la plataforma está orientada a estudiantes, mentores e inversionistas, se realizarán pruebas de usabilidad para evaluar la interacción con módulos como la navegación del Hub empresarial, los formularios de solicitud de NAE y UMA, el catálogo de cursos y la gestión de mentorías del módulo Incuvalab, así como el acceso desde el Hub hacia la plataforma externa de crowdfunding. Estas pruebas permitirán optimizar la experiencia del usuario y garantizar un uso intuitivo del sistema.
+Dado que la plataforma está orientada a estudiantes, mentores e inversionistas, se realizarán pruebas de usabilidad para evaluar la interacción con módulos como la navegación del Hub empresarial, los carruseles de casos de éxito y los formularios de solicitud de NAE y UMA, el catálogo de cursos y la gestión de mentorías del módulo Incuvalab, así como el acceso desde el Hub hacia la plataforma externa de crowdfunding. Estas pruebas permitirán optimizar la experiencia del usuario y garantizar un uso intuitivo del sistema.
 
 ### 7.4.3. PRUEBAS DE RENDIMIENTO
 
@@ -436,7 +436,7 @@ Usuarios clave: Estudiantes, mentores e inversionistas que participan en pruebas
 
 Registro y autenticación: se desarrolla en los primeros sprints en Incuvalab e incluye el acceso autenticado al panel administrativo del Hub.
 
-Hub y módulos UMA y NAE: se implementan en fases intermedias, con navegación, páginas informativas, formularios con persistencia y panel administrativo.
+Hub y módulos UMA y NAE: se implementan en fases intermedias, con navegación, páginas informativas, carruseles de casos de éxito, formularios con persistencia y panel administrativo.
 
 Incuvalab: se desarrolla de forma iterativa, incorporando cursos MOOC, mentoría por fases, entrega de avances y gestión de contenidos.
 

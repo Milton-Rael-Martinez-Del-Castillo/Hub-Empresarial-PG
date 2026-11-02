@@ -42,12 +42,12 @@ captadas por el Hub.
 | Tarjetas de acceso a módulos | 4 tarjetas en el inicio (Incuvalab, UMA, NAE, Crowdfunding) |
 | Enlace a incubación Incuvalab | Redirige a la aplicación Incuvalab (puerto 8081) |
 | Enlace a crowdfunding | Redirige a la plataforma externa de crowdfunding (puerto 8082) |
-| Módulo UMA | Página informativa con formulario de solicitud (detalle en sección 3) |
-| Módulo NAE | Página con carrusel dinámico y formulario de asesoría (detalle en sección 4) |
+| Módulo UMA | Página informativa con carrusel de casos de éxito y formulario de solicitud (detalle en sección 3) |
+| Módulo NAE | Página con carrusel de casos de éxito y formulario de asesoría (detalle en sección 4) |
 | Autenticación de administrador | `POST /api/hub/login` con bcrypt y JWT; token en `hub_token` |
-| Panel de administración | `/admin` con pestañas Solicitudes NAE, Solicitudes UMA, Casos de Éxito NAE, Mentores (Incuvalab) y Proyectos (Crowdfunding) |
+| Panel de administración | `/admin` con pestañas Solicitudes NAE, Solicitudes UMA, Casos de Éxito NAE, Casos de Éxito UMA, Mentores (Incuvalab) y Proyectos (Crowdfunding) |
 | Persistencia de solicitudes | NAE y UMA se guardan en la base MySQL del Hub |
-| Gestión del carrusel NAE | Alta, edición y eliminación de casos de éxito desde el panel |
+| Gestión de carruseles | Alta, edición y eliminación de casos de éxito NAE y UMA desde el panel |
 | Vistas de integración | Consulta de solo lectura a mentores de Incuvalab y proyectos de Crowdfunding |
 | Sección de estadísticas | Datos ilustrativos (40+ startups, 150+ mentores, etc.), contenido decorativo |
 
@@ -57,8 +57,8 @@ captadas por el Hub.
 |---|---|---|
 | Home | `/` | Hero, 4 tarjetas de módulos, estadísticas |
 | Incuvalab | `/incuvalab` | Página informativa con enlace a la app Incuvalab (8081) |
-| UMA | `/uma` | Página informativa y formulario de solicitud (sección 3) |
-| NAE | `/nae` | Carrusel dinámico y formulario (sección 4) |
+| UMA | `/uma` | Carrusel dinámico y formulario de solicitud (sección 3) |
+| NAE | `/nae` | Carrusel dinámico y formulario de asesoría (sección 4) |
 | Crowdfunding | `/crowdfunding` | Página informativa con enlace a la plataforma externa (8082) |
 | Login de administrador | `/admin/login` | Formulario de acceso al panel del Hub |
 | Panel de administración | `/admin` | Panel protegido por `ProtectedAdmin` (token JWT) |
@@ -66,23 +66,26 @@ captadas por el Hub.
 ### 2.3 Nota técnica
 El Hub-Frontend es una SPA servida por nginx que consume su propio backend Express 5 en el puerto
 8083, con base de datos MySQL independiente. Las páginas UMA y NAE siguen dentro de la SPA, pero
-sus formularios ya persisten en el backend; el carrusel NAE se alimenta de la tabla
-`nae_casos_exito`. La navegación a Incuvalab y Crowdfunding se realiza mediante enlaces externos.
-El backend crea las tablas al iniciar y siembra un administrador por defecto a partir de las
-variables `ADMIN_DEFAULT_NAME`, `ADMIN_DEFAULT_EMAIL` y `ADMIN_DEFAULT_PASSWORD`; no existe registro
-público de administradores. Los endpoints del panel (`/api/nae/solicitudes`, `/api/uma/solicitudes`,
-CRUD de casos y proxies externos) validan el JWT con el middleware `auth`.
+sus formularios ya persisten en el backend; los carruseles se alimentan de las tablas
+`nae_casos_exito` y `uma_casos_exito`. La navegación a Incuvalab y Crowdfunding se realiza mediante
+enlaces externos. El backend crea las tablas al iniciar y siembra un administrador por defecto a
+partir de las variables `ADMIN_DEFAULT_NAME`, `ADMIN_DEFAULT_EMAIL` y `ADMIN_DEFAULT_PASSWORD`; no
+existe registro público de administradores. Los endpoints del panel (`/api/nae/solicitudes`,
+`/api/uma/solicitudes`, CRUD de casos NAE/UMA y proxies externos) validan el JWT con el middleware
+`auth`.
 
 ---
 
 ## 3. MÓDULO UMA (Unidad de Desarrollos Tecnológicos) — desarrollo propio
 
-**Función:** Presentar la unidad institucional de desarrollo tecnológico y captar solicitudes de
-desarrollo mediante un formulario.
+**Función:** Presentar la unidad institucional de desarrollo tecnológico, mostrar casos de éxito
+en un carrusel administrable y captar solicitudes de desarrollo mediante un formulario.
 
 ### 3.1 Funcionalidades implementadas
 - Página informativa con título "UMA", subtítulo "Unidad de Desarrollos Tecnológicos" y texto
   descriptivo del propósito de la unidad.
+- Carrusel público de casos de éxito (`GET /api/uma/casos`) con tres tarjetas por página,
+  navegación con flechas, contador y puntos indicadores.
 - Formulario "Solicitar desarrollo" con nombre, correo y mensaje.
 - Persistencia de la solicitud mediante `POST /api/uma/solicitudes` (HTTP 201) en la tabla
   `uma_solicitudes` y mensaje de confirmación en pantalla.
@@ -97,6 +100,13 @@ desarrollo mediante un formulario.
 | Mensaje | texto | No |
 
 ### 3.3 Estado actual (limitaciones)
+- El carrusel se alimenta de la tabla `uma_casos_exito`; si está vacía, el backend siembra tres
+  casos de ejemplo ("Caso de éxito UMA 1/2/3"). Los casos son independientes de los de NAE.
+- El administrador puede crear, editar y eliminar los casos desde la pestaña "Casos de Éxito UMA"
+  del panel del Hub, y los cambios se reflejan en la página pública.
+- El backend evita duplicados: si ya existe un caso con el mismo título, descripción e imagen,
+  responde HTTP 200 con `duplicate: true` y no inserta una fila nueva. El formulario del panel
+  también bloquea el doble envío mientras guarda.
 - Las solicitudes se listan y eliminan desde el panel del Hub; no existe flujo de respuesta,
   asignación ni cambio de estado.
 - El resto del contenido de la página es estático.
@@ -114,7 +124,7 @@ universitaria y los emprendimientos.
 | Funcionalidad | Descripción |
 |---|---|
 | Título y subtítulo institucional | "NAE — Núcleo de Asesoramiento Empresarial" |
-| Carrusel de casos de éxito | Tarjetas "Proyecto Destacado" obtenidas de `GET /api/nae/casos` |
+| Carrusel de casos de éxito | Tarjetas obtenidas de `GET /api/nae/casos`, tres por página, con flechas, contador y puntos |
 | Formulario "Solicitar Asesoría" | Captura de Nombre y Correo electrónico |
 | Persistencia de la solicitud | `POST /api/nae/solicitudes` (HTTP 201) en `nae_solicitudes` |
 
@@ -126,10 +136,13 @@ universitaria y los emprendimientos.
 | Correo electrónico | email | Sí |
 
 ### 4.3 Estado actual
-- El carrusel se alimenta de la base de datos; si la tabla está vacía, el backend siembra tres
+- El carrusel se alimenta de la tabla `nae_casos_exito`; si está vacía, el backend siembra tres
   casos de ejemplo ("Proyecto Destacado 1/2/3").
-- El administrador puede crear, editar y eliminar los casos desde el panel del Hub, y los cambios
-  se reflejan en la página pública.
+- El administrador puede crear, editar y eliminar los casos desde la pestaña "Casos de Éxito NAE"
+  del panel del Hub, y los cambios se reflejan en la página pública.
+- El backend evita duplicados: si ya existe un caso con el mismo título, descripción e imagen,
+  responde HTTP 200 con `duplicate: true` y no inserta una fila nueva. El formulario del panel
+  también bloquea el doble envío mientras guarda.
 - Las solicitudes se persisten y pueden consultarse y eliminarse desde el panel; no hay envío de
   correos ni seguimiento de estado.
 
@@ -151,6 +164,9 @@ usuarios, cursos formativos (MOOC), mentorías por fases y administración de co
 | `Emprendedor` | Recibir tareas y entregar avances | Sí |
 | `Estudiante` | Rol registrable en el sistema | Sí |
 | `Institución` | Rol registrable en el sistema | Sí |
+
+**Nota:** en la versión actual no existe una interfaz de gestión de usuarios; los roles Mentor y
+Administrador se asignan de forma manual en la base de datos.
 
 **Autenticación:**
 - Registro público limitado a los roles Emprendedor, Estudiante e Institución; el backend rechaza
@@ -214,17 +230,19 @@ El administrador accede a un panel con secciones para gestionar:
 - Charlas inspiradoras (Inspiring)
 - Revenue / servicios (en realidad administra la tabla `empresas_servicios`)
 - Eventos
+- Registros a eventos
 - Challengers
 - Mensajes de contacto
 - Reporte de mentees
 
 ### 5.4 Base de datos (tablas principales)
 
-**Hub Empresarial:** `admin_usuario`, `nae_solicitudes`, `uma_solicitudes`, `nae_casos_exito`.
+**Hub Empresarial:** `admin_usuario`, `nae_solicitudes`, `uma_solicitudes`, `nae_casos_exito`, `uma_casos_exito`.
 
 **Incuvalab:** `usuario`, `mooc_catalog`, `mooc_subjects`, `mooc_course_subjects`, `mooc_schools`,
 `mooc_school_subjects`, `mooc_course_slides`, `assignamet`, `file`, `curso`, `eventos`,
-`mentor`, `challenger`, `inspiring`, `empresas_servicios`, `contactos`, `partners`, `revenue`.
+`evento_asistencia`, `mentor`, `challenger`, `inspiring`, `empresas_servicios`, `contactos`,
+`partners`, `revenue`.
 
 ### 5.5 API — principales endpoints
 
@@ -240,6 +258,8 @@ El administrador accede a un panel con secciones para gestionar:
 | POST / PUT / DELETE | `/api/nae/casos` y `/api/nae/casos/:id` | Gestionar casos de éxito (JWT) |
 | POST | `/api/uma/solicitudes` | Registrar solicitud UMA (público) |
 | GET / DELETE | `/api/uma/solicitudes` | Listar / eliminar solicitudes (JWT) |
+| GET | `/api/uma/casos` | Listar casos de éxito UMA (público) |
+| POST / PUT / DELETE | `/api/uma/casos` y `/api/uma/casos/:id` | Gestionar casos de éxito UMA (JWT) |
 | GET | `/api/hub/mentores` | Proxy de solo lectura a Incuvalab (JWT) |
 | GET | `/api/hub/proyectos-crowdfunding` | Proxy de solo lectura a Crowdfunding (JWT) |
 
@@ -256,6 +276,7 @@ El administrador accede a un panel con secciones para gestionar:
 | GET/POST/PUT/DELETE | `/api/mentees`, `/api/assignments`, `/api/mentee-assignments` | Mentoría y tareas |
 | POST | `/api/assignments/:id/deliver` | Entregar tarea con archivos |
 | GET/POST/PUT/DELETE | `/api/eventos`, `/api/mentor`, `/api/challenger`, `/api/inspiring`, `/api/empresas_servicios` | Gestión de contenidos |
+| GET/POST/DELETE | `/api/eventos/asistencias`, `/api/eventos/mis-asistencias`, `/api/eventos/:id/asistencia` | Registro y consulta de asistencias a eventos (JWT) |
 | POST | `/api/contacto`, `/api/revenue`, `/api/proyectos` (partners) | Formularios de captación |
 | GET/DELETE | `/api/contacto` | Administración de contacto |
 
@@ -280,11 +301,11 @@ crowdfunding previamente desarrollada.
 |---|---|
 | Módulo de registro y autenticación | Implementado en Incuvalab (JWT, bcrypt, roles, recuperación) |
 | Hub empresarial central | Implementado (navegación, backend propio, base de datos y panel de administración) |
-| Módulo UMA | Implementado (información institucional y solicitudes persistentes) |
+| Módulo UMA | Implementado (información institucional, carrusel de casos de éxito y solicitudes persistentes) |
 | Módulo NAE | Implementado (carrusel administrable y solicitudes persistentes) |
 | Módulo Incuvalab (incubación) | Implementado — seguimiento por fases, mentorías, cursos |
 | Módulo de integración de crowdfunding | Implementado — redirección y consulta de solo lectura (no desarrolla la plataforma) |
-| Panel de administración del Hub | Implementado — solicitudes NAE/UMA, casos NAE y vistas de integración |
+| Panel de administración del Hub | Implementado — solicitudes NAE/UMA, casos NAE/UMA y vistas de integración |
 
 ---
 
@@ -312,9 +333,9 @@ crowdfunding previamente desarrollada.
 ## 9. RESUMEN EJECUTIVO
 
 - **Desarrollo propio:** Hub Empresarial (navegación, backend Express/MySQL y panel de
-  administración), Módulo UMA (informativo + solicitudes), Módulo NAE (carrusel administrable +
-  solicitudes), Módulo Incuvalab (autenticación, roles, cursos MOOC, mentoría por fases, gestión
-  de contenidos y panel de administración).
+  administración), Módulo UMA (informativo, carrusel administrable + solicitudes), Módulo NAE
+  (carrusel administrable + solicitudes), Módulo Incuvalab (autenticación, roles, cursos MOOC,
+  mentoría por fases, gestión de contenidos y panel de administración).
 - **Integración externa:** Crowdfunding (el Hub redirige a la plataforma externa y muestra sus
   proyectos en modo lectura; no gestiona transacciones).
 - **Tecnología:** React, Node.js/Express, MySQL, Docker; seguridad con JWT y hash de contraseñas.
