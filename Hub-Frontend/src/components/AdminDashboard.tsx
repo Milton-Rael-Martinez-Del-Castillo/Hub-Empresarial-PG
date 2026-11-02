@@ -38,14 +38,15 @@ type Caso = {
   orden: number;
 };
 
-type Tab = 'nae' | 'uma' | 'mentores' | 'proyectos' | 'casos';
+type Tab = 'nae' | 'uma' | 'mentores' | 'proyectos' | 'casos' | 'casosUma';
 
 const TAB_STYLES: Record<Tab, { active: string }> = {
   nae: { active: 'bg-[#880043] text-white shadow-lg' },
   uma: { active: 'bg-[#66B5CB] text-white shadow-lg' },
   mentores: { active: 'bg-[#880043] text-white shadow-lg' },
   proyectos: { active: 'bg-[#66B5CB] text-white shadow-lg' },
-  casos: { active: 'bg-[#880043] text-white shadow-lg' }
+  casos: { active: 'bg-[#880043] text-white shadow-lg' },
+  casosUma: { active: 'bg-[#66B5CB] text-white shadow-lg' }
 };
 
 function aplanar(respuesta: { data: unknown }): unknown[] {
@@ -73,19 +74,16 @@ function AdminDashboard() {
           ? 'proyectos'
           : params.get('tab') === 'casos'
             ? 'casos'
-            : 'nae';
+            : params.get('tab') === 'casosUma'
+              ? 'casosUma'
+              : 'nae';
   const [tab, setTab] = useState<Tab>(initialTab);
   const [nae, setNae] = useState<Solicitud[]>([]);
   const [uma, setUma] = useState<Solicitud[]>([]);
   const [mentores, setMentores] = useState<Mentor[]>([]);
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
-  const [casos, setCasos] = useState<Caso[]>([]);
   const [mensaje, setMensaje] = useState('');
-  const [mensajeCasos, setMensajeCasos] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
   const [cargando, setCargando] = useState(true);
-  const [mostrarForm, setMostrarForm] = useState(false);
-  const [editandoId, setEditandoId] = useState<number | null>(null);
-  const [formCaso, setFormCaso] = useState({ titulo: '', descripcion: '', imagen_url: '', orden: 0 });
 
   const sesionVencida = (err: unknown) => {
     if (!isUnauthorized(err)) return false;
@@ -128,22 +126,10 @@ function AdminDashboard() {
     }
   }, [navigate]);
 
-  const cargarCasos = useCallback(async () => {
-    try {
-      const res = await hubApi.get('/nae/casos');
-      setCasos(aplanar(res) as Caso[]);
-    } catch (err) {
-      if (!sesionVencida(err)) {
-        setMensaje('No se pudieron cargar los casos de éxito NAE');
-      }
-    }
-  }, [navigate]);
-
   useEffect(() => {
     cargar();
     cargarExternos();
-    cargarCasos();
-  }, [cargar, cargarExternos, cargarCasos]);
+  }, [cargar, cargarExternos]);
 
   const cambiarTab = (nueva: Tab) => {
     setTab(nueva);
@@ -167,60 +153,6 @@ function AdminDashboard() {
   const logout = () => {
     clearAdminSession();
     navigate('/admin/login');
-  };
-
-  const abrirNuevoCaso = () => {
-    setMensajeCasos(null);
-    setEditandoId(null);
-    setFormCaso({ titulo: '', descripcion: '', imagen_url: '', orden: casos.length + 1 });
-    setMostrarForm(true);
-  };
-
-  const abrirEdicionCaso = (c: Caso) => {
-    setMensajeCasos(null);
-    setEditandoId(c.id);
-    setFormCaso({ titulo: c.titulo, descripcion: c.descripcion, imagen_url: c.imagen_url || '', orden: c.orden });
-    setMostrarForm(true);
-  };
-
-  const guardarCaso = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const payload = {
-      titulo: formCaso.titulo,
-      descripcion: formCaso.descripcion,
-      imagen_url: formCaso.imagen_url,
-      orden: Number(formCaso.orden) || 0
-    };
-    try {
-      if (editandoId !== null) {
-        await hubApi.put(`/nae/casos/${editandoId}`, payload);
-        setMensajeCasos({ tipo: 'ok', texto: 'Caso actualizado correctamente' });
-      } else {
-        await hubApi.post('/nae/casos', payload);
-        setMensajeCasos({ tipo: 'ok', texto: 'Caso creado correctamente' });
-      }
-      setMostrarForm(false);
-      setEditandoId(null);
-      setFormCaso({ titulo: '', descripcion: '', imagen_url: '', orden: 0 });
-      await cargarCasos();
-    } catch (err) {
-      if (!sesionVencida(err)) {
-        setMensajeCasos({ tipo: 'error', texto: 'Error al guardar el caso' });
-      }
-    }
-  };
-
-  const eliminarCaso = async (id: number) => {
-    if (!window.confirm('¿Estás seguro de eliminar este caso?')) return;
-    try {
-      await hubApi.delete(`/nae/casos/${id}`);
-      setMensajeCasos({ tipo: 'ok', texto: 'Caso eliminado correctamente' });
-      await cargarCasos();
-    } catch (err) {
-      if (!sesionVencida(err)) {
-        setMensajeCasos({ tipo: 'error', texto: 'Error al eliminar el caso' });
-      }
-    }
   };
 
   const formatFecha = (fecha?: string) => {
@@ -290,6 +222,14 @@ function AdminDashboard() {
           }`}
         >
           Casos de Éxito NAE
+        </button>
+        <button
+          onClick={() => cambiarTab('casosUma')}
+          className={`px-6 py-3 rounded-xl font-bold transition-all ${
+            tab === 'casosUma' ? TAB_STYLES.casosUma.active : 'bg-white/60 text-gray-600 hover:bg-white'
+          }`}
+        >
+          Casos de Éxito UMA
         </button>
         <button
           onClick={() => cambiarTab('mentores')}
@@ -367,154 +307,21 @@ function AdminDashboard() {
       ) : null}
 
       {tab === 'casos' ? (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
-            <h2 className="font-bold text-lg text-black">
-              Casos de Éxito NAE
-              <span className="ml-2 text-sm text-gray-500">({casos.length})</span>
-            </h2>
-            <p className="text-sm text-gray-500 mt-1">Estos casos se muestran en el carrusel de la vista NAE.</p>
-          </div>
+        <CasosManager
+          titulo="Casos de Éxito NAE"
+          endpoint="/nae/casos"
+          nota="Estos casos se muestran en el carrusel de la vista NAE."
+          nuevoPlaceholder="Ej. Proyecto Destacado 1"
+        />
+      ) : null}
 
-          <div className="p-6 flex flex-wrap items-center gap-3">
-            <button
-              onClick={abrirNuevoCaso}
-              className="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#880043] hover:bg-[#6e0036] transition-colors"
-            >
-              + Nuevo caso
-            </button>
-            {mensajeCasos && (
-              <span
-                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold ${
-                  mensajeCasos.tipo === 'ok'
-                    ? 'bg-[#66B5CB]/20 text-[#4a9db5] border border-[#66B5CB]/40'
-                    : 'bg-red-50 text-red-600 border border-red-200'
-                }`}
-              >
-                {mensajeCasos.texto}
-              </span>
-            )}
-          </div>
-
-          {mostrarForm && (
-            <form onSubmit={guardarCaso} className="p-6 border-t border-gray-100 bg-gray-50/50 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-bold text-black mb-2">Título</label>
-                  <input
-                    value={formCaso.titulo}
-                    onChange={(e) => setFormCaso({ ...formCaso, titulo: e.target.value })}
-                    required
-                    className="w-full p-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-[#66B5CB]/20 focus:border-[#66B5CB] outline-none transition-all"
-                    placeholder="Ej. Proyecto Destacado 1"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-bold text-black mb-2">URL de imagen (opcional)</label>
-                  <input
-                    value={formCaso.imagen_url}
-                    onChange={(e) => setFormCaso({ ...formCaso, imagen_url: e.target.value })}
-                    className="w-full p-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-[#66B5CB]/20 focus:border-[#66B5CB] outline-none transition-all"
-                    placeholder="https://ejemplo.com/imagen.jpg"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-black mb-2">Descripción</label>
-                <textarea
-                  value={formCaso.descripcion}
-                  onChange={(e) => setFormCaso({ ...formCaso, descripcion: e.target.value })}
-                  required
-                  rows={3}
-                  className="w-full p-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-[#66B5CB]/20 focus:border-[#66B5CB] outline-none transition-all resize-y"
-                  placeholder="Describe el caso de éxito..."
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-black mb-2">Orden (para el carrusel)</label>
-                <input
-                  type="number"
-                  value={formCaso.orden}
-                  onChange={(e) => setFormCaso({ ...formCaso, orden: Number(e.target.value) })}
-                  className="w-full p-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-[#66B5CB]/20 focus:border-[#66B5CB] outline-none transition-all"
-                />
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="submit"
-                  className="px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-[#880043] hover:bg-[#6e0036] transition-all"
-                >
-                  {editandoId !== null ? 'Guardar cambios' : 'Crear caso'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMostrarForm(false);
-                    setEditandoId(null);
-                  }}
-                  className="px-6 py-2.5 rounded-xl text-sm font-bold text-gray-600 bg-gray-200 hover:bg-gray-300 transition-all"
-                >
-                  Cancelar
-                </button>
-              </div>
-            </form>
-          )}
-
-          {casos.length === 0 ? (
-            <p className="p-10 text-center text-gray-500">Aún no hay casos de éxito registrados.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
-                  <tr>
-                    <th className="px-6 py-4 font-bold">Imagen</th>
-                    <th className="px-6 py-4 font-bold">Título</th>
-                    <th className="px-6 py-4 font-bold">Descripción</th>
-                    <th className="px-6 py-4 font-bold">Orden</th>
-                    <th className="px-6 py-4 font-bold text-right">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {casos.map((c) => (
-                    <tr key={c.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-6 py-3">
-                        {c.imagen_url ? (
-                          <img
-                            src={c.imagen_url}
-                            alt={c.titulo}
-                            onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-                            className="w-14 h-11 rounded-lg object-cover bg-gray-100"
-                          />
-                        ) : (
-                          <span className="inline-flex w-14 h-11 items-center justify-center rounded-lg bg-[#66B5CB]/10 text-[#4a9db5] text-xs font-bold">
-                            Sin foto
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 font-semibold text-black">{c.titulo}</td>
-                      <td className="px-6 py-4 text-sm text-gray-600 max-w-xs truncate">{c.descripcion}</td>
-                      <td className="px-6 py-4 text-sm text-gray-600">{c.orden}</td>
-                      <td className="px-6 py-4 text-right whitespace-nowrap">
-                        <button
-                          onClick={() => abrirEdicionCaso(c)}
-                          className="px-4 py-2 rounded-lg text-sm font-semibold text-[#4a9db5] bg-[#66B5CB]/10 hover:bg-[#66B5CB]/20 transition-colors mr-2"
-                        >
-                          Editar
-                        </button>
-                        <button
-                          onClick={() => eliminarCaso(c.id)}
-                          className="px-4 py-2 rounded-lg text-sm font-semibold text-red-600 bg-red-50 border border-red-100 hover:bg-red-100 transition-colors"
-                        >
-                          Eliminar
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+      {tab === 'casosUma' ? (
+        <CasosManager
+          titulo="Casos de Éxito UMA"
+          endpoint="/uma/casos"
+          nota="Estos casos se muestran en el carrusel de la vista UMA."
+          nuevoPlaceholder="Ej. Caso de Éxito UMA 1"
+        />
       ) : null}
 
       {tab === 'mentores' ? (
@@ -646,6 +453,283 @@ function AdminDashboard() {
       ) : null}
 
       </div>
+    </div>
+  );
+}
+
+type CasosManagerProps = {
+  titulo: string;
+  endpoint: string;
+  nota: string;
+  nuevoPlaceholder: string;
+};
+
+function CasosManager({ titulo, endpoint, nota, nuevoPlaceholder }: CasosManagerProps) {
+  const navigate = useNavigate();
+  const [casos, setCasos] = useState<Caso[]>([]);
+  const [mensaje, setMensaje] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
+  const [cargando, setCargando] = useState(true);
+  const [mostrarForm, setMostrarForm] = useState(false);
+  const [editandoId, setEditandoId] = useState<number | null>(null);
+  const [formCaso, setFormCaso] = useState({ titulo: '', descripcion: '', imagen_url: '', orden: 0 });
+  const [guardando, setGuardando] = useState(false);
+
+  const manejarSesion = (err: unknown) => {
+    if (!isUnauthorized(err)) return false;
+    clearAdminSession();
+    navigate('/admin/login');
+    return true;
+  };
+
+  useEffect(() => {
+    let activo = true;
+    hubApi
+      .get(endpoint)
+      .then((res) => {
+        if (activo) setCasos(aplanar(res) as Caso[]);
+      })
+      .catch((err) => {
+        if (!activo) return;
+        if (isUnauthorized(err)) {
+          clearAdminSession();
+          navigate('/admin/login');
+          return;
+        }
+        setMensaje({ tipo: 'error', texto: 'No se pudieron cargar los casos' });
+      })
+      .finally(() => {
+        if (activo) setCargando(false);
+      });
+    return () => {
+      activo = false;
+    };
+  }, [endpoint, navigate]);
+
+  const recargar = async () => {
+    try {
+      const res = await hubApi.get(endpoint);
+      setCasos(aplanar(res) as Caso[]);
+    } catch (err) {
+      if (!manejarSesion(err)) {
+        setMensaje({ tipo: 'error', texto: 'No se pudieron cargar los casos' });
+      }
+    }
+  };
+
+  const abrirNuevo = () => {
+    setMensaje(null);
+    setEditandoId(null);
+    setFormCaso({ titulo: '', descripcion: '', imagen_url: '', orden: casos.length + 1 });
+    setMostrarForm(true);
+  };
+
+  const abrirEdicion = (c: Caso) => {
+    setMensaje(null);
+    setEditandoId(c.id);
+    setFormCaso({ titulo: c.titulo, descripcion: c.descripcion, imagen_url: c.imagen_url || '', orden: c.orden });
+    setMostrarForm(true);
+  };
+
+  const guardar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (guardando) return;
+    setGuardando(true);
+    const payload = {
+      titulo: formCaso.titulo,
+      descripcion: formCaso.descripcion,
+      imagen_url: formCaso.imagen_url,
+      orden: Number(formCaso.orden) || 0
+    };
+    try {
+      if (editandoId !== null) {
+        await hubApi.put(`${endpoint}/${editandoId}`, payload);
+        setMensaje({ tipo: 'ok', texto: 'Caso actualizado correctamente' });
+      } else {
+        const res = await hubApi.post(endpoint, payload);
+        setMensaje({
+          tipo: 'ok',
+          texto: res.data?.duplicate
+            ? 'El caso ya existía, no se creó un duplicado'
+            : 'Caso creado correctamente'
+        });
+      }
+      setMostrarForm(false);
+      setEditandoId(null);
+      setFormCaso({ titulo: '', descripcion: '', imagen_url: '', orden: 0 });
+      await recargar();
+    } catch (err) {
+      if (!manejarSesion(err)) {
+        setMensaje({ tipo: 'error', texto: 'Error al guardar el caso' });
+      }
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const eliminar = async (id: number) => {
+    if (!window.confirm('¿Estás seguro de eliminar este caso?')) return;
+    try {
+      await hubApi.delete(`${endpoint}/${id}`);
+      setMensaje({ tipo: 'ok', texto: 'Caso eliminado correctamente' });
+      await recargar();
+    } catch (err) {
+      if (!manejarSesion(err)) {
+        setMensaje({ tipo: 'error', texto: 'Error al eliminar el caso' });
+      }
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
+        <h2 className="font-bold text-lg text-black">
+          {titulo}
+          <span className="ml-2 text-sm text-gray-500">({casos.length})</span>
+        </h2>
+        <p className="text-sm text-gray-500 mt-1">{nota}</p>
+      </div>
+
+      <div className="p-6 flex flex-wrap items-center gap-3">
+        <button
+          onClick={abrirNuevo}
+          className="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-[#880043] hover:bg-[#6e0036] transition-colors"
+        >
+          + Nuevo caso
+        </button>
+        {mensaje && (
+          <span
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold ${
+              mensaje.tipo === 'ok'
+                ? 'bg-[#66B5CB]/20 text-[#4a9db5] border border-[#66B5CB]/40'
+                : 'bg-red-50 text-red-600 border border-red-200'
+            }`}
+          >
+            {mensaje.texto}
+          </span>
+        )}
+      </div>
+
+      {mostrarForm && (
+        <form onSubmit={guardar} className="p-6 border-t border-gray-100 bg-gray-50/50 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-bold text-black mb-2">Título</label>
+              <input
+                value={formCaso.titulo}
+                onChange={(e) => setFormCaso({ ...formCaso, titulo: e.target.value })}
+                required
+                className="w-full p-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-[#66B5CB]/20 focus:border-[#66B5CB] outline-none transition-all"
+                placeholder={nuevoPlaceholder}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-black mb-2">URL de imagen (opcional)</label>
+              <input
+                value={formCaso.imagen_url}
+                onChange={(e) => setFormCaso({ ...formCaso, imagen_url: e.target.value })}
+                className="w-full p-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-[#66B5CB]/20 focus:border-[#66B5CB] outline-none transition-all"
+                placeholder="https://ejemplo.com/imagen.jpg"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-black mb-2">Descripción</label>
+            <textarea
+              value={formCaso.descripcion}
+              onChange={(e) => setFormCaso({ ...formCaso, descripcion: e.target.value })}
+              required
+              rows={3}
+              className="w-full p-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-[#66B5CB]/20 focus:border-[#66B5CB] outline-none transition-all resize-y"
+              placeholder="Describe el caso de éxito..."
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-black mb-2">Orden (para el carrusel)</label>
+            <input
+              type="number"
+              value={formCaso.orden}
+              onChange={(e) => setFormCaso({ ...formCaso, orden: Number(e.target.value) })}
+              className="w-full p-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-[#66B5CB]/20 focus:border-[#66B5CB] outline-none transition-all"
+            />
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="submit"
+              disabled={guardando}
+              className="px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-[#880043] hover:bg-[#6e0036] transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {guardando ? 'Guardando...' : editandoId !== null ? 'Guardar cambios' : 'Crear caso'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMostrarForm(false);
+                setEditandoId(null);
+              }}
+              className="px-6 py-2.5 rounded-xl text-sm font-bold text-gray-600 bg-gray-200 hover:bg-gray-300 transition-all"
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      )}
+
+      {cargando ? (
+        <p className="p-10 text-center text-gray-500">Cargando casos...</p>
+      ) : casos.length === 0 ? (
+        <p className="p-10 text-center text-gray-500">Aún no hay casos de éxito registrados.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
+              <tr>
+                <th className="px-6 py-4 font-bold">Imagen</th>
+                <th className="px-6 py-4 font-bold">Título</th>
+                <th className="px-6 py-4 font-bold">Descripción</th>
+                <th className="px-6 py-4 font-bold">Orden</th>
+                <th className="px-6 py-4 font-bold text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {casos.map((c) => (
+                <tr key={c.id} className="hover:bg-gray-50 transition-colors">
+                  <td className="px-6 py-3">
+                    {c.imagen_url ? (
+                      <img
+                        src={c.imagen_url}
+                        alt={c.titulo}
+                        onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                        className="w-14 h-11 rounded-lg object-cover bg-gray-100"
+                      />
+                    ) : (
+                      <span className="inline-flex w-14 h-11 items-center justify-center rounded-lg bg-[#66B5CB]/10 text-[#4a9db5] text-xs font-bold">
+                        Sin foto
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-6 py-4 font-semibold text-black">{c.titulo}</td>
+                  <td className="px-6 py-4 text-sm text-gray-600 max-w-xs truncate">{c.descripcion}</td>
+                  <td className="px-6 py-4 text-sm text-gray-600">{c.orden}</td>
+                  <td className="px-6 py-4 text-right whitespace-nowrap">
+                    <button
+                      onClick={() => abrirEdicion(c)}
+                      className="px-4 py-2 rounded-lg text-sm font-semibold text-[#4a9db5] bg-[#66B5CB]/10 hover:bg-[#66B5CB]/20 transition-colors mr-2"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      onClick={() => eliminar(c.id)}
+                      className="px-4 py-2 rounded-lg text-sm font-semibold text-red-600 bg-red-50 border border-red-100 hover:bg-red-100 transition-colors"
+                    >
+                      Eliminar
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

@@ -36,6 +36,17 @@ const getCases = async () => {
   return rows;
 };
 
+// Buscar un caso identico para evitar duplicados por doble envio
+const findDuplicateCase = async ({ titulo, descripcion, imagen_url }) => {
+  const [rows] = await pool.query(
+    `SELECT id FROM nae_casos_exito
+     WHERE titulo = ? AND descripcion = ? AND imagen_url <=> ?
+     LIMIT 1`,
+    [titulo, descripcion, imagen_url || null]
+  );
+  return rows[0] || null;
+};
+
 // Crear un caso de exito
 const createCase = async ({ titulo, descripcion, imagen_url, orden }) => {
   const [result] = await pool.query(
@@ -68,6 +79,7 @@ module.exports = {
   getAll,
   remove,
   getCases,
+  findDuplicateCase,
   createCase,
   updateCase,
   removeCase

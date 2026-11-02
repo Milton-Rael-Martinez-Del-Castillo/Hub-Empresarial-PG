@@ -87,8 +87,30 @@ const initializeTables = async () => {
       )
     `);
 
+    // 5. Casos de exito UMA (carrusel editable desde el admin)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS uma_casos_exito (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        titulo VARCHAR(255) NOT NULL,
+        descripcion TEXT NOT NULL,
+        imagen_url VARCHAR(500) DEFAULT NULL,
+        orden INT DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      )
+    `);
+
     await ensureDefaultAdmin();
-    await seedNaeCases();
+    await seedCases('nae_casos_exito', 'NAE', [
+      { titulo: 'Proyecto Destacado 1', descripcion: 'Optimizamos procesos mediante estrategias de gestión avanzada y mentoría especializada.', imagen_url: null, orden: 1 },
+      { titulo: 'Proyecto Destacado 2', descripcion: 'Optimizamos procesos mediante estrategias de gestión avanzada y mentoría especializada.', imagen_url: null, orden: 2 },
+      { titulo: 'Proyecto Destacado 3', descripcion: 'Optimizamos procesos mediante estrategias de gestión avanzada y mentoría especializada.', imagen_url: null, orden: 3 }
+    ]);
+    await seedCases('uma_casos_exito', 'UMA', [
+      { titulo: 'Caso de Éxito UMA 1', descripcion: 'Desarrollamos soluciones tecnológicas a la medida para optimizar los procesos de nuestros clientes.', imagen_url: null, orden: 1 },
+      { titulo: 'Caso de Éxito UMA 2', descripcion: 'Desarrollamos soluciones tecnológicas a la medida para optimizar los procesos de nuestros clientes.', imagen_url: null, orden: 2 },
+      { titulo: 'Caso de Éxito UMA 3', descripcion: 'Desarrollamos soluciones tecnológicas a la medida para optimizar los procesos de nuestros clientes.', imagen_url: null, orden: 3 }
+    ]);
 
     console.log('Tablas del Hub Empresarial inicializadas correctamente');
   } catch (error) {
@@ -97,25 +119,19 @@ const initializeTables = async () => {
   }
 };
 
-// Poblar la tabla de casos NAE con los casos por defecto solo si esta vacia
-const seedNaeCases = async () => {
-  const [rows] = await pool.query('SELECT COUNT(*) AS total FROM nae_casos_exito');
+// Poblar una tabla de casos con los casos por defecto solo si esta vacia
+const seedCases = async (tabla, modulo, defaults) => {
+  const [rows] = await pool.query(`SELECT COUNT(*) AS total FROM ${tabla}`);
   if (rows[0].total > 0) return;
-
-  const defaults = [
-    { titulo: 'Proyecto Destacado 1', descripcion: 'Optimizamos procesos mediante estrategias de gestión avanzada y mentoría especializada.', imagen_url: null, orden: 1 },
-    { titulo: 'Proyecto Destacado 2', descripcion: 'Optimizamos procesos mediante estrategias de gestión avanzada y mentoría especializada.', imagen_url: null, orden: 2 },
-    { titulo: 'Proyecto Destacado 3', descripcion: 'Optimizamos procesos mediante estrategias de gestión avanzada y mentoría especializada.', imagen_url: null, orden: 3 }
-  ];
 
   for (const caso of defaults) {
     await pool.query(
-      'INSERT INTO nae_casos_exito (titulo, descripcion, imagen_url, orden) VALUES (?, ?, ?, ?)',
+      `INSERT INTO ${tabla} (titulo, descripcion, imagen_url, orden) VALUES (?, ?, ?, ?)`,
       [caso.titulo, caso.descripcion, caso.imagen_url, caso.orden]
     );
   }
 
-  console.log('Casos de exito NAE por defecto creados');
+  console.log(`Casos de exito ${modulo} por defecto creados`);
 };
 
 // Crear el administrador por defecto solo si la tabla esta vacia

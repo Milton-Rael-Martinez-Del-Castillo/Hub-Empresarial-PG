@@ -62,6 +62,17 @@ const createCaso = async (req, res, next) => {
   }
 
   try {
+    const existente = await naeModel.findDuplicateCase({ titulo, descripcion, imagen_url });
+
+    if (existente) {
+      return res.status(200).json({
+        success: true,
+        message: 'El caso ya existía, no se creó un duplicado',
+        id: existente.id,
+        duplicate: true
+      });
+    }
+
     const id = await naeModel.createCase({ titulo, descripcion, imagen_url, orden });
     res.status(201).json({ success: true, message: 'Caso creado correctamente', id });
   } catch (error) {

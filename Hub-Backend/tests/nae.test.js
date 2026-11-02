@@ -87,13 +87,27 @@ describe('Casos de éxito NAE (carrusel)', () => {
   });
 
   it('crea un caso de éxito (HTTP 201)', async () => {
-    pool.query.mockResolvedValueOnce([{ insertId: 5 }]);
+    pool.query
+      .mockResolvedValueOnce([[]])
+      .mockResolvedValueOnce([{ insertId: 5 }]);
     const res = await request(app)
       .post('/api/nae/casos')
       .set('Authorization', `Bearer ${token}`)
       .send({ titulo: 'Nuevo caso', descripcion: 'Descripción', orden: '3' });
     expect(res.status).toBe(201);
     expect(res.body.id).toBe(5);
+  });
+
+  it('no duplica un caso existente (HTTP 200)', async () => {
+    pool.query.mockResolvedValueOnce([[{ id: 4 }]]);
+    const res = await request(app)
+      .post('/api/nae/casos')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ titulo: 'Nuevo caso', descripcion: 'Descripción', orden: '3' });
+    expect(res.status).toBe(200);
+    expect(res.body.duplicate).toBe(true);
+    expect(res.body.id).toBe(4);
+    expect(pool.query).toHaveBeenCalledTimes(1);
   });
 
   it('retorna HTTP 404 al editar un caso inexistente', async () => {

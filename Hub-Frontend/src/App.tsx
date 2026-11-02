@@ -1,9 +1,10 @@
 import { BrowserRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import hubApi from './api/hubApi';
 import AdminLogin from './components/AdminLogin';
 import AdminDashboard from './components/AdminDashboard';
 import ProtectedAdmin from './components/ProtectedAdmin';
+import CasosExitoCarousel from './components/CasosExitoCarousel';
 
 function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
@@ -157,23 +158,6 @@ function Nae() {
   const [email, setEmail] = useState('');
   const [estado, setEstado] = useState<{ tipo: 'ok' | 'error'; mensaje: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const [casos, setCasos] = useState<Array<{ id: number; titulo: string; descripcion: string; imagen_url: string | null }>>([]);
-
-  useEffect(() => {
-    let activo = true;
-    hubApi
-      .get('/nae/casos')
-      .then((res) => {
-        const data = res.data?.data;
-        if (activo && Array.isArray(data)) setCasos(data);
-      })
-      .catch(() => {
-        if (activo) setCasos([]);
-      });
-    return () => {
-      activo = false;
-    };
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -198,34 +182,7 @@ function Nae() {
       <div className="bg-[#66B5CB] rounded-[2rem] shadow-xl p-8 md:p-12 mb-6">
       <p className="text-xl mb-12 text-black italic">Núcleo de Asesoramiento Empresarial: Compromiso con el desarrollo académico y profesional.</p>
       
-      {/* Carousel */}
-      <div className="mb-16">
-        <h2 className="text-2xl font-bold mb-8 text-black">Casos de Éxito</h2>
-        <div className="flex gap-6 overflow-x-auto pb-6 -mx-2 px-2 snap-x">
-          {casos.map((c, i) => (
-            <div key={c.id} className="snap-center bg-white border border-gray-100 shadow-sm rounded-2xl min-w-[320px] overflow-hidden hover:shadow-md transition-shadow">
-              <div className="w-full h-44 flex items-center justify-center bg-gray-200 overflow-hidden">
-                {c.imagen_url ? (
-                  <img
-                    src={c.imagen_url}
-                    alt={c.titulo}
-                    onError={(e) => {
-                      (e.currentTarget as HTMLImageElement).style.display = 'none';
-                    }}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <span className="text-gray-400 font-medium">Imagen Corporativa {i + 1}</span>
-                )}
-              </div>
-              <div className="p-6">
-                <h3 className="font-bold text-xl mb-2 text-black">{c.titulo}</h3>
-                <p className="text-black leading-relaxed text-sm">{c.descripcion}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      <CasosExitoCarousel endpoint="/nae/casos" />
       
       {/* Form */}
       <div className="bg-white p-10 rounded-3xl shadow-lg max-w-2xl mx-auto">
@@ -316,6 +273,8 @@ const Uma = () => {
       <div className="bg-[#66B5CB] rounded-[2rem] shadow-xl p-8 md:p-12 mb-6">
         <h2 className="text-2xl md:text-3xl font-bold mb-4 text-black">Unidad de Desarrollos Tecnológicos</h2>
         <p className="text-lg text-black/80 mb-10">Concentramos el talento de ingeniería y sistemas para desarrollar soluciones reales a problemas complejos de la industria.</p>
+
+        <CasosExitoCarousel endpoint="/uma/casos" />
 
         {/* Form */}
         <div className="bg-white p-10 rounded-3xl shadow-lg max-w-2xl mx-auto">
