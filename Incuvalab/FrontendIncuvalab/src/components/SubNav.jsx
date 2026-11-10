@@ -124,6 +124,13 @@ const SubNav = () => {
       >
         Mi perfil
       </Link>
+      <Link
+        to="/mis-inscripciones"
+        className="block px-4 py-2 text-sm text-gray-700 hover:text-[#8B0D37] hover:bg-gray-100"
+        onClick={() => setIsUserDropdownOpen(false)}
+      >
+        Mis inscripciones
+      </Link>
       {user?.rol === 'Mentor' && (
         <>
           <Link

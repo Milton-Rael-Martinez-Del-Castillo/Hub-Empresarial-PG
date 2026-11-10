@@ -24,7 +24,14 @@ import Resources from "./components/Resources.jsx";
 import Sidebar from "./components/Sidebar.jsx";
 import SlideContent from "./components/SlideContent.jsx";
 import VideoPlayer from "./components/VideoPlayer.jsx";
-import { fetchSlidesByCourseId, fetchCourseById } from "../../../services/api";
+import {
+  fetchSlidesByCourseId,
+  fetchCourseById,
+  fetchCourseEnrollment,
+  enrollInCourse,
+  completeSlide as completeSlideApi,
+  completeCourse as completeCourseApi,
+} from "../../../services/api";
 
 // Componente de Loading mejorado
 const LoadingSpinner = () => (
@@ -65,6 +72,12 @@ const CourseContent = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [enrollment, setEnrollment] = useState(null);
+  const [completedSlides, setCompletedSlides] = useState([]);
+  const [certificate, setCertificate] = useState(null);
+  const [enrolling, setEnrolling] = useState(false);
+  const [completing, setCompleting] = useState(false);
+  const [actionError, setActionError] = useState(null);
 
   useEffect(() => {
     const loadData = async () => {
@@ -77,6 +90,20 @@ const CourseContent = () => {
         setSlides(slidesData);
         setCourse(courseData);
         setCurrentSlide(0);
+
+        const token = localStorage.getItem("token");
+        if (token) {
+          try {
+            const enrollmentData = await fetchCourseEnrollment(courseId, token);
+            if (enrollmentData?.enrollment) {
+              setEnrollment(enrollmentData.enrollment);
+              setCompletedSlides(enrollmentData.completed_slide_ids || []);
+              setCertificate(enrollmentData.certificate || null);
+            }
+          } catch (enrollmentError) {
+            console.error("Error loading enrollment:", enrollmentError);
+          }
+        }
       } catch (error) {
         console.error("Error loading course data:", error);
         setSlides([]);
@@ -94,11 +121,161 @@ const CourseContent = () => {
 
   if (loading) return <LoadingSpinner />;
   if (!course) return <ErrorState message="Curso no encontrado" />;
-  if (!slides.length) return <ErrorState message="Este curso aún no tiene lecciones disponibles." />;
+  if (!slides.length) {
+    const finishWithoutSlides = async () => {
+      const authToken = localStorage.getItem("token");
+      if (!enrollment) {
+        setEnrolling(true);
+        setActionError(null);
+        try {
+          const created = await enrollInCourse(courseId, authToken);
+          setEnrollment(created);
+        } catch {
+          setActionError("No se pudo completar la inscripción.");
+        } finally {
+          setEnrolling(false);
+        }
+        return;
+      }
+
+      setCompleting(true);
+      setActionError(null);
+      try {
+        const result = await completeCourseApi(enrollment.id, authToken);
+        setEnrollment(result.enrollment);
+        if (result.certificate) setCertificate(result.certificate);
+      } catch {
+        setActionError("No se pudo finalizar el curso.");
+      } finally {
+        setCompleting(false);
+      }
+    };
+
+    return (
+      <div className="max-w-3xl mx-auto py-16 px-4">
+        <Card className="shadow-lg">
+          <CardContent className="p-8 text-center">
+            <BookOpen className="h-10 w-10 text-[#8B0D37] mx-auto mb-4" />
+            <h2 className="text-xl font-bold text-slate-900 mb-2">
+              {course.title}
+            </h2>
+            <p className="text-slate-600 mb-6">
+              Este curso aún no tiene lecciones cargadas. Puedes inscribirte y
+              marcarlo como completado.
+            </p>
+            {actionError && (
+              <p className="text-sm text-red-600 mb-3">{actionError}</p>
+            )}
+            <div className="flex flex-wrap justify-center gap-3">
+              {!enrollment ? (
+                <Button
+                  onClick={finishWithoutSlides}
+                  disabled={enrolling}
+                  className="bg-[#8B0D37] hover:bg-[#6E0B2A]"
+                >
+                  {enrolling ? "Inscribiendo..." : "Inscribirme al curso"}
+                </Button>
+              ) : (
+                <Button
+                  onClick={finishWithoutSlides}
+                  disabled={completing}
+                  className="bg-[#8B0D37] hover:bg-[#6E0B2A]"
+                >
+                  {completing
+                    ? "Procesando..."
+                    : enrollment.estado === "completado"
+                    ? "Curso completado"
+                    : "Finalizar curso"}
+                </Button>
+              )}
+              {certificate && (
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    window.open(`/certificados/${certificate.codigo}`, "_blank")
+                  }
+                >
+                  <Award className="h-4 w-4 mr-2" />
+                  Ver certificado
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const slide = slides[currentSlide];
   const totalSlides = slides.length;
-  const progress = ((currentSlide + 1) / totalSlides) * 100;
+  const token = localStorage.getItem("token");
+  const isCurrentCompleted = completedSlides.includes(slide.id);
+  const progress = enrollment
+    ? totalSlides > 0
+      ? Math.round((completedSlides.length / totalSlides) * 100)
+      : enrollment.progreso || 0
+    : ((currentSlide + 1) / totalSlides) * 100;
+
+  const handleEnroll = async () => {
+    if (!token) return;
+    setEnrolling(true);
+    setActionError(null);
+    try {
+      const created = await enrollInCourse(courseId, token);
+      setEnrollment(created);
+    } catch {
+      setActionError("No se pudo completar la inscripción.");
+    } finally {
+      setEnrolling(false);
+    }
+  };
+
+  const handleMarkComplete = async () => {
+    if (!enrollment || !slide.id) return;
+    setCompleting(true);
+    setActionError(null);
+    try {
+      const result = await completeSlideApi(
+        enrollment.id,
+        slide.id,
+        token
+      );
+      setEnrollment(result.enrollment);
+      setCompletedSlides(result.completed_slide_ids || []);
+      if (result.certificate) setCertificate(result.certificate);
+    } catch {
+      setActionError("No se pudo marcar la lección como completada.");
+    } finally {
+      setCompleting(false);
+    }
+  };
+
+  const handleFinish = async () => {
+    if (!enrollment) {
+      await handleEnroll();
+      return;
+    }
+    setCompleting(true);
+    setActionError(null);
+    try {
+      const result = await completeCourseApi(enrollment.id, token);
+      setEnrollment(result.enrollment);
+      setCompletedSlides(slides.map((s) => s.id));
+      if (result.certificate) setCertificate(result.certificate);
+    } catch {
+      setActionError("No se pudo finalizar el curso.");
+    } finally {
+      setCompleting(false);
+    }
+  };
+
+  const handleNext = () => {
+    if (currentSlide === totalSlides - 1) {
+      handleFinish();
+      return;
+    }
+    setCurrentSlide((prev) => Math.min(prev + 1, totalSlides - 1));
+  };
 
   return (
     <div className="flex bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
@@ -193,6 +370,19 @@ const CourseContent = () => {
                       </div>
                     )}
                   </div>
+                  {certificate && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full border-[#8B0D37] text-[#8B0D37]"
+                      onClick={() =>
+                        window.open(`/certificados/${certificate.codigo}`, "_blank")
+                      }
+                    >
+                      <Award className="h-4 w-4 mr-2" />
+                      Ver certificado
+                    </Button>
+                  )}
                 </div>
               </div>
             </CardContent>
@@ -260,6 +450,49 @@ const CourseContent = () => {
             )}
           </div>
 
+          {/* Progreso e inscripción */}
+          <Card className="mt-8 shadow-lg">
+            <CardContent className="p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <p className="font-medium text-slate-800">Progreso del curso</p>
+                <p className="text-sm text-slate-600">
+                  {completedSlides.length} de {totalSlides} lecciones completadas
+                </p>
+                {actionError && (
+                  <p className="text-sm text-red-600 mt-1">{actionError}</p>
+                )}
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2">
+                {!enrollment ? (
+                  <Button
+                    onClick={handleEnroll}
+                    disabled={enrolling}
+                    className="bg-[#8B0D37] hover:bg-[#6E0B2A]"
+                  >
+                    {enrolling ? "Inscribiendo..." : "Inscribirme al curso"}
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={handleMarkComplete}
+                    disabled={completing || isCurrentCompleted}
+                    variant={isCurrentCompleted ? "outline" : "default"}
+                    className={
+                      isCurrentCompleted
+                        ? ""
+                        : "bg-[#8B0D37] hover:bg-[#6E0B2A]"
+                    }
+                  >
+                    {isCurrentCompleted
+                      ? "Lección completada"
+                      : completing
+                      ? "Guardando..."
+                      : "Marcar lección como completada"}
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Navegación entre lecciones */}
           <Card className="mt-8 bg-white/80 backdrop-blur-sm shadow-lg">
             <CardContent className="p-6">
@@ -281,8 +514,8 @@ const CourseContent = () => {
                 </div>
 
                 <Button
-                  onClick={() => setCurrentSlide((prev) => Math.min(prev + 1, totalSlides - 1))}
-                  disabled={currentSlide === totalSlides - 1}
+                  onClick={handleNext}
+                  disabled={completing}
                   className="bg-[#8B0D37] hover:bg-[#6E0B2A] flex items-center gap-2"
                 >
                   {currentSlide === totalSlides - 1 ? (

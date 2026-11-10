@@ -30,6 +30,8 @@ import CourseContent from "./components/pages/courseContent/CourseContent";
 import CourseBuilder from "./components/pages/courseBuilder/CourseBuilder";
 import Profile from './components/pages/Profile';
 import MyCourses from './components/pages/Moocs/MyCourses';
+import MyEnrollments from './components/pages/Moocs/MyEnrollments';
+import Certificate from './components/pages/Certificate';
 import Developers from './components/pages/Developers';
 import MisMentees from './components/pages/MisMentees';
 import MyTasks from './components/pages/MyTasks';
@@ -82,6 +84,15 @@ function AppContent() {
           <Route path="/course-builder" element={<CourseBuilder />} />
           <Route path="/perfil" element={<Profile />} />
           <Route path="/mis-cursos" element={<MyCourses />} />
+          <Route
+            path="/mis-inscripciones"
+            element={
+              <ProtectedRoute>
+                <MyEnrollments />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/certificados/:codigo" element={<Certificate />} />
           <Route path="/mis-mentees" element={<MisMentees />} />
           <Route path="/mis-tareas" element={<MyTasks />} />
           <Route

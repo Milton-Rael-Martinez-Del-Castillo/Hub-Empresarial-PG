@@ -89,6 +89,7 @@ export const fetchSlidesByCourseId = async (id) => {
     
     // Mapear los datos correctamente
     const slides = response.data.data.map(slide => ({
+      id: slide.id,
       title: slide.title || '',
       content: slide.content || '',
       videoUrl: slide.videoUrl || slide.video_url || '',
@@ -133,4 +134,64 @@ export const updateCourse = async (id, courseData, token) => {
     console.error("Error updating course:", error);
     throw error;
   }
+};
+
+const authHeaders = (token) => ({
+  headers: { Authorization: `Bearer ${token}` },
+});
+
+export const enrollInCourse = async (courseId, token) => {
+  const response = await axios.post(
+    `${BASE_URL}/courses/${courseId}/enroll`,
+    {},
+    authHeaders(token)
+  );
+  return response.data.data;
+};
+
+export const fetchCourseEnrollment = async (courseId, token) => {
+  const response = await axios.get(
+    `${BASE_URL}/courses/${courseId}/enrollment`,
+    authHeaders(token)
+  );
+  return response.data.data;
+};
+
+export const fetchMyEnrollments = async (token) => {
+  const response = await axios.get(
+    `${BASE_URL}/my-enrollments`,
+    authHeaders(token)
+  );
+  return response.data.data;
+};
+
+export const completeSlide = async (enrollmentId, slideId, token) => {
+  const response = await axios.post(
+    `${BASE_URL}/enrollments/${enrollmentId}/slides/${slideId}/complete`,
+    {},
+    authHeaders(token)
+  );
+  return response.data.data;
+};
+
+export const completeCourse = async (enrollmentId, token) => {
+  const response = await axios.post(
+    `${BASE_URL}/enrollments/${enrollmentId}/complete`,
+    {},
+    authHeaders(token)
+  );
+  return response.data.data;
+};
+
+export const fetchMyCertificates = async (token) => {
+  const response = await axios.get(
+    `${BASE_URL}/my-certificates`,
+    authHeaders(token)
+  );
+  return response.data.data;
+};
+
+export const fetchCertificate = async (codigo) => {
+  const response = await axios.get(`${BASE_URL}/certificates/${codigo}`);
+  return response.data.data;
 };

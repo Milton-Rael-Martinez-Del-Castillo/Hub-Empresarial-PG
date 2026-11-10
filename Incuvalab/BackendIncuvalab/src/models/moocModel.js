@@ -75,6 +75,22 @@ const initializeTables = async () => {
       )
     `);
 
+    // 6. Tabla para lecciones/slides de cada curso
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS mooc_course_slides (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        course_id INT NOT NULL,
+        title VARCHAR(255) NOT NULL,
+        content LONGTEXT,
+        video_url VARCHAR(500) DEFAULT NULL,
+        embed_url VARCHAR(500) DEFAULT NULL,
+        quiz LONGTEXT,
+        resources LONGTEXT,
+        slide_order INT DEFAULT 0,
+        INDEX idx_course_slides (course_id)
+      )
+    `);
+
     const addColumnIfMissing = async (table, columnName, columnDefinition) => {
       const [existing] = await pool.query(
         `
