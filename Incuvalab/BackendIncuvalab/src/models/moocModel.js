@@ -30,6 +30,7 @@ const initializeTables = async () => {
         enrollment_count INT DEFAULT NULL,
         rating DECIMAL(5,2) DEFAULT NULL,
         video_preview_url VARCHAR(500) DEFAULT NULL,
+        course_url VARCHAR(500) DEFAULT NULL,
         has_certificate BOOLEAN DEFAULT FALSE,
         mentor_id INT DEFAULT NULL,
         FOREIGN KEY (curso_id) REFERENCES curso(id) ON DELETE SET NULL
@@ -120,6 +121,7 @@ const initializeTables = async () => {
     await addColumnIfMissing('mooc_catalog', 'enrollment_count', 'INT DEFAULT NULL');
     await addColumnIfMissing('mooc_catalog', 'rating', 'DECIMAL(5,2) DEFAULT NULL');
     await addColumnIfMissing('mooc_catalog', 'video_preview_url', 'VARCHAR(500) DEFAULT NULL');
+    await addColumnIfMissing('mooc_catalog', 'course_url', 'VARCHAR(500) DEFAULT NULL');
     await addColumnIfMissing('mooc_catalog', 'has_certificate', 'BOOLEAN DEFAULT FALSE');
     await addColumnIfMissing('mooc_catalog', 'mentor_id', 'INT DEFAULT NULL');
 
@@ -307,8 +309,8 @@ const createCourse = async (courseData) => {
           course_count, category, is_popular, is_new, is_trending,
           school_id, administrador_id, description, start_date, duration,
           effort_hours, language, level, prerequisites, enrollment_count,
-          rating, video_preview_url, has_certificate, mentor_id
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          rating, video_preview_url, course_url, has_certificate, mentor_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
       [
         courseData.title,
@@ -333,6 +335,7 @@ const createCourse = async (courseData) => {
         courseData.enrollment_count || null,
         courseData.rating || null,
         courseData.video_preview_url || null,
+        courseData.course_url || null,
         courseData.has_certificate || false,
         courseData.mentor_id || null,
       ]
@@ -415,6 +418,7 @@ const updateCourse = async (id, courseData) => {
         enrollment_count = ?,
         rating = ?,
         video_preview_url = ?,
+        course_url = ?,
         has_certificate = ?,
         mentor_id = ?
       WHERE id = ?
@@ -442,6 +446,7 @@ const updateCourse = async (id, courseData) => {
         courseData.enrollment_count || null,
         courseData.rating || null,
         courseData.video_preview_url || null,
+        courseData.course_url || null,
         courseData.has_certificate || false,
         courseData.mentor_id || null,
         id,

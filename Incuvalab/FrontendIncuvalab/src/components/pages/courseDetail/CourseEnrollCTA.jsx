@@ -20,7 +20,7 @@ const CourseEnrollCTA = ({ course }) => {
 
   useEffect(() => {
     const token = localStorage.getItem("token");
-    if (!course || !token) return;
+    if (!course || !token || course.course_url) return;
 
     fetchCourseEnrollment(course.id, token)
       .then((data) => setEnrollment(data?.enrollment || null))
@@ -29,7 +29,14 @@ const CourseEnrollCTA = ({ course }) => {
 
   if (!course) return null;
 
+  const isExternal = Boolean(course.course_url);
+
   const handleClick = async () => {
+    if (isExternal) {
+      window.open(course.course_url, "_blank", "noopener,noreferrer");
+      return;
+    }
+
     const token = localStorage.getItem("token");
 
     if (!token) {
@@ -56,7 +63,9 @@ const CourseEnrollCTA = ({ course }) => {
   };
 
   const isCompleted = enrollment?.estado === "completado";
-  const buttonLabel = loading
+  const buttonLabel = isExternal
+    ? "Ir al curso"
+    : loading
     ? "Inscribiendo..."
     : isCompleted
     ? "Curso completado"

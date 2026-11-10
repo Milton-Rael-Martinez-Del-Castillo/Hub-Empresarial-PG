@@ -10,16 +10,14 @@ const AdminLearning = ({
   setShowForm,
   handleEdit,
   handleDelete,
+  onAdd,
 }) => {
   return (
     <div className="p-4">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-xl font-semibold text-[#8B0D37]">Gestión de MOOCs</h2>
         <button
-          onClick={() => {
-            setShowForm(true);
-            if (currentLearning) currentLearning(null);
-          }}
+          onClick={onAdd}
           className="bg-[#8B0D37] text-white px-4 py-2 rounded hover:bg-[#6d0a2b]"
         >
           Añadir MOOC
@@ -56,6 +54,24 @@ const AdminLearning = ({
                   />
                 </div>
               ))}
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  URL del Curso (externo)
+                </label>
+                <input
+                  type="url"
+                  name="course_url"
+                  value={formData.course_url || ''}
+                  onChange={handleInputChange}
+                  placeholder="https://..."
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Si se completa, el curso se trata como externo: el botón llevará a
+                  este enlace en lugar de la inscripción interna.
+                </p>
+              </div>
 
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -139,6 +155,7 @@ const AdminLearning = ({
                 "Cursos",
                 "Logo",
                 "Imagen",
+                "Enlace",
                 "Estado",
                 "Acciones",
               ].map((header) => (
@@ -196,6 +213,20 @@ const AdminLearning = ({
                       "-"
                     )}
                   </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm">
+                    {mooc.course_url ? (
+                      <a
+                        href={mooc.course_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-indigo-600 hover:text-indigo-900 underline"
+                      >
+                        Abrir
+                      </a>
+                    ) : (
+                      <span className="text-gray-400">-</span>
+                    )}
+                  </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex space-x-1">
                       {mooc.is_popular && (
@@ -234,7 +265,7 @@ const AdminLearning = ({
             ) : (
               <tr>
                 <td
-                  colSpan="10"
+                  colSpan="11"
                   className="px-6 py-4 text-center text-sm text-gray-500"
                 >
                   No hay MOOCs disponibles

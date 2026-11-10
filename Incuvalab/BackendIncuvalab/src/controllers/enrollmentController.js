@@ -23,6 +23,13 @@ const enroll = async (req, res, next) => {
       });
     }
 
+    if (course.course_url) {
+      return res.status(400).json({
+        success: false,
+        message: "Este curso es externo; accede a través de su enlace.",
+      });
+    }
+
     const enrollment = await enrollmentModel.createEnrollment(
       courseId,
       req.user.id

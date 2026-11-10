@@ -78,9 +78,20 @@ const CourseHero = ({ course }) => {
           </div>
           
           {/* Botón de inscripción */}
-          <button className="bg-[#8B0D37] hover:bg-[#6E0B2A] text-white font-medium py-3 px-6 rounded-md transition duration-200 w-full sm:w-auto max-w-xs">
-            Inscríbete Ahora
-          </button>
+          {course.course_url ? (
+            <a
+              href={course.course_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-[#8B0D37] hover:bg-[#6E0B2A] text-white font-medium py-3 px-6 rounded-md transition duration-200 w-full sm:w-auto max-w-xs text-center"
+            >
+              Ir al curso
+            </a>
+          ) : (
+            <button className="bg-[#8B0D37] hover:bg-[#6E0B2A] text-white font-medium py-3 px-6 rounded-md transition duration-200 w-full sm:w-auto max-w-xs">
+              Inscríbete Ahora
+            </button>
+          )}
         </div>
       </div>
     </div>

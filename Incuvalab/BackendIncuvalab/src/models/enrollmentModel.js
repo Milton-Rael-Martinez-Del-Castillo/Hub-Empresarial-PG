@@ -45,7 +45,7 @@ const initializeTables = async () => {
 
 const getCourse = async (courseId) => {
   const [rows] = await pool.query(
-    "SELECT id, title, has_certificate FROM mooc_catalog WHERE id = ?",
+    "SELECT id, title, has_certificate, course_url FROM mooc_catalog WHERE id = ?",
     [courseId]
   );
   return rows[0] || null;

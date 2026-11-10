@@ -28,6 +28,7 @@ function AdminDashboard() {
     course_count: null,
     category: "",
     description: "",
+    course_url: "",
     is_popular: false,
     is_new: false,
     is_trending: false
@@ -672,6 +673,25 @@ function AdminDashboard() {
     }
   };
   // Add these handlers with other handlers
+  const handleLearningAdd = () => {
+    setCurrentLearning(null);
+    setLearningFormData({
+      title: "",
+      provider: "",
+      image_url: "",
+      logo_url: "",
+      type: "",
+      course_count: null,
+      category: "",
+      description: "",
+      course_url: "",
+      is_popular: false,
+      is_new: false,
+      is_trending: false
+    });
+    setShowLearningForm(true);
+  };
+
   const handleLearningInputChange = (e) => {
     const { name, value, type, checked } = e.target;
     setLearningFormData(prev => ({
@@ -716,6 +736,7 @@ function AdminDashboard() {
         course_count: null,
         category: "",
         description: "",
+        course_url: "",
         is_popular: false,
         is_new: false,
         is_trending: false
@@ -737,6 +758,7 @@ function AdminDashboard() {
       course_count: mooc.course_count || null,
       category: mooc.category || "",
       description: mooc.description || "",
+      course_url: mooc.course_url || "",
       is_popular: mooc.is_popular || false,
       is_new: mooc.is_new || false,
       is_trending: mooc.is_trending || false
@@ -905,6 +927,7 @@ function AdminDashboard() {
             setShowForm={setShowLearningForm}
             handleEdit={handleLearningEdit}
             handleDelete={handleLearningDelete}
+            onAdd={handleLearningAdd}
           />
         )}
 

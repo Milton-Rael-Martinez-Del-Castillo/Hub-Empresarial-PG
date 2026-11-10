@@ -19,7 +19,6 @@ const CourseDetail = () => {
 
   // Estados para datos del curso
   const [courseData, setCourseData] = useState(null);
-  const [relatedCourses, setRelatedCourses] = useState([]);
 
   // Estados para navegación por pestañas
   const [activeTab, setActiveTab] = useState("overview");
@@ -38,7 +37,7 @@ const CourseDetail = () => {
         setCourseData(data);
         setLoading(false);
       })
-      .catch((err) => {
+      .catch(() => {
         setError("No se pudo cargar el curso.");
         setLoading(false);
       });
@@ -135,12 +134,23 @@ const CourseDetail = () => {
         {/* Contenido de la pestaña seleccionada */}
         <div className="bg-white rounded-lg shadow-sm p-6 mb-24">
           {renderTabContent()}
-          <button
-            className="mt-4 px-4 py-2 bg-[#8B0D37] text-white rounded"
-            onClick={() => navigate(`/curso/${courseData.id}/contenido`)}
-          >
-            Ir al contenido del curso (demo)
-          </button>
+          {courseData.course_url ? (
+            <a
+              href={courseData.course_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-block px-4 py-2 bg-[#8B0D37] text-white rounded hover:bg-[#6E0B2A] transition duration-200"
+            >
+              Ir al curso externo
+            </a>
+          ) : (
+            <button
+              className="mt-4 px-4 py-2 bg-[#8B0D37] text-white rounded hover:bg-[#6E0B2A] transition duration-200"
+              onClick={() => navigate(`/curso/${courseData.id}/contenido`)}
+            >
+              Ir al contenido del curso
+            </button>
+          )}
         </div>
       </div>
 
