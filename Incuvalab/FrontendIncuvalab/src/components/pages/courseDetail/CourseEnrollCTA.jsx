@@ -20,7 +20,7 @@ const CourseEnrollCTA = ({ course }) => {
 
   useEffect(() => {
     const token = localStorage.getItem("token");
-    if (!course || !token || course.course_url) return;
+    if (!course || !token) return;
 
     fetchCourseEnrollment(course.id, token)
       .then((data) => setEnrollment(data?.enrollment || null))
@@ -33,6 +33,15 @@ const CourseEnrollCTA = ({ course }) => {
 
   const handleClick = async () => {
     if (isExternal) {
+      const token = localStorage.getItem("token");
+      if (token && !enrollment) {
+        try {
+          const created = await enrollInCourse(course.id, token);
+          setEnrollment(created);
+        } catch {
+          // Si falla la inscripción, igual permitimos abrir el curso externo.
+        }
+      }
       window.open(course.course_url, "_blank", "noopener,noreferrer");
       return;
     }
@@ -108,25 +117,35 @@ const CourseEnrollCTA = ({ course }) => {
           )}
           {error && <p className="text-xs text-red-600 mt-1">{error}</p>}
         </div>
-        <button
-          className="w-full sm:w-auto bg-[#8B0D37] hover:bg-[#6E0B2A] disabled:opacity-70 text-white font-medium py-3 px-6 rounded-md transition duration-200 flex items-center justify-center"
-          onClick={handleClick}
-          disabled={loading}
-        >
-          <span>{buttonLabel}</span>
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="h-5 w-5 ml-2"
-            viewBox="0 0 20 20"
-            fill="currentColor"
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          {isExternal && (
+            <button
+              className="w-full sm:w-auto bg-white border border-[#8B0D37] text-[#8B0D37] hover:bg-[#8B0D37] hover:text-white font-medium py-3 px-6 rounded-md transition duration-200"
+              onClick={() => navigate(`/curso/${course.id}/contenido`)}
+            >
+              Ver progreso / Certificado
+            </button>
+          )}
+          <button
+            className="w-full sm:w-auto bg-[#8B0D37] hover:bg-[#6E0B2A] disabled:opacity-70 text-white font-medium py-3 px-6 rounded-md transition duration-200 flex items-center justify-center"
+            onClick={handleClick}
+            disabled={loading}
           >
-            <path
-              fillRule="evenodd"
-              d="M10.293 5.293a1 1 0 011.414 0l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414-1.414L12.586 11H5a1 1 0 110-2h7.586l-2.293-2.293a1 1 0 010-1.414z"
-              clipRule="evenodd"
-            />
-          </svg>
-        </button>
+            <span>{buttonLabel}</span>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-5 w-5 ml-2"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+            >
+              <path
+                fillRule="evenodd"
+                d="M10.293 5.293a1 1 0 011.414 0l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414-1.414L12.586 11H5a1 1 0 110-2h7.586l-2.293-2.293a1 1 0 010-1.414z"
+                clipRule="evenodd"
+              />
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
   );

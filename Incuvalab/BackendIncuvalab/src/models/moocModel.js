@@ -294,6 +294,31 @@ const getSchools = async () => {
   return result;
 };
 
+// Resolver el perfil de administrador asociado a un usuario
+const ensureAdministradorForUsuario = async (usuarioId, correo) => {
+  const [rows] = await pool.query(
+    'SELECT id FROM administrador WHERE usuario_id = ? LIMIT 1',
+    [usuarioId]
+  );
+
+  if (rows.length > 0) return rows[0].id;
+
+  const [result] = await pool.query(
+    'INSERT INTO administrador (usuario_id, correo) VALUES (?, ?)',
+    [usuarioId, correo || null]
+  );
+  return result.insertId;
+};
+
+// Resolver el perfil de mentor asociado a un usuario
+const getMentorIdByUsuario = async (usuarioId) => {
+  const [rows] = await pool.query(
+    'SELECT id FROM mentor WHERE usuario_id = ? LIMIT 1',
+    [usuarioId]
+  );
+  return rows.length > 0 ? rows[0].id : null;
+};
+
 // Crear un nuevo curso
 const createCourse = async (courseData) => {
   const connection = await pool.getConnection();
@@ -575,4 +600,6 @@ module.exports = {
   getCourseById,
   getSlidesByCourseId,
   getCoursesByMentorId,
+  ensureAdministradorForUsuario,
+  getMentorIdByUsuario,
 };

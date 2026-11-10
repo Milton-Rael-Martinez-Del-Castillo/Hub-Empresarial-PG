@@ -161,14 +161,14 @@ const CourseContent = () => {
             </h2>
             <p className="text-slate-600 mb-6">
               {course.course_url
-                ? "Este curso se imparte en un sitio externo. Usa el botón para acceder a él."
+                ? "Este curso se imparte en un sitio externo. Complétalo allí y luego márcalo como completado aquí para obtener tu certificado."
                 : "Este curso aún no tiene lecciones cargadas. Puedes inscribirte y marcarlo como completado."}
             </p>
             {actionError && (
               <p className="text-sm text-red-600 mb-3">{actionError}</p>
             )}
             <div className="flex flex-wrap justify-center gap-3">
-              {course.course_url ? (
+              {course.course_url && (
                 <Button
                   onClick={() =>
                     window.open(
@@ -181,44 +181,41 @@ const CourseContent = () => {
                 >
                   Ir al curso externo
                 </Button>
+              )}
+              {!enrollment ? (
+                <Button
+                  onClick={finishWithoutSlides}
+                  disabled={enrolling}
+                  className="bg-[#8B0D37] hover:bg-[#6E0B2A]"
+                >
+                  {enrolling ? "Inscribiendo..." : "Inscribirme al curso"}
+                </Button>
               ) : (
-                <>
-                  {!enrollment ? (
-                    <Button
-                      onClick={finishWithoutSlides}
-                      disabled={enrolling}
-                      className="bg-[#8B0D37] hover:bg-[#6E0B2A]"
-                    >
-                      {enrolling ? "Inscribiendo..." : "Inscribirme al curso"}
-                    </Button>
-                  ) : (
-                    <Button
-                      onClick={finishWithoutSlides}
-                      disabled={completing}
-                      className="bg-[#8B0D37] hover:bg-[#6E0B2A]"
-                    >
-                      {completing
-                        ? "Procesando..."
-                        : enrollment.estado === "completado"
-                        ? "Curso completado"
-                        : "Finalizar curso"}
-                    </Button>
-                  )}
-                  {certificate && (
-                    <Button
-                      variant="outline"
-                      onClick={() =>
-                        window.open(
-                          `/certificados/${certificate.codigo}`,
-                          "_blank"
-                        )
-                      }
-                    >
-                      <Award className="h-4 w-4 mr-2" />
-                      Ver certificado
-                    </Button>
-                  )}
-                </>
+                <Button
+                  onClick={finishWithoutSlides}
+                  disabled={completing}
+                  className="bg-[#8B0D37] hover:bg-[#6E0B2A]"
+                >
+                  {completing
+                    ? "Procesando..."
+                    : enrollment.estado === "completado"
+                    ? "Curso completado"
+                    : "Finalizar curso"}
+                </Button>
+              )}
+              {certificate && (
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    window.open(
+                      `/certificados/${certificate.codigo}`,
+                      "_blank"
+                    )
+                  }
+                >
+                  <Award className="h-4 w-4 mr-2" />
+                  Ver certificado
+                </Button>
               )}
             </div>
           </CardContent>

@@ -134,23 +134,26 @@ const CourseDetail = () => {
         {/* Contenido de la pestaña seleccionada */}
         <div className="bg-white rounded-lg shadow-sm p-6 mb-24">
           {renderTabContent()}
-          {courseData.course_url ? (
-            <a
-              href={courseData.course_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 inline-block px-4 py-2 bg-[#8B0D37] text-white rounded hover:bg-[#6E0B2A] transition duration-200"
-            >
-              Ir al curso externo
-            </a>
-          ) : (
+          <div className="mt-4 flex flex-wrap gap-3">
+            {courseData.course_url && (
+              <a
+                href={courseData.course_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block px-4 py-2 bg-[#8B0D37] text-white rounded hover:bg-[#6E0B2A] transition duration-200"
+              >
+                Ir al curso externo
+              </a>
+            )}
             <button
-              className="mt-4 px-4 py-2 bg-[#8B0D37] text-white rounded hover:bg-[#6E0B2A] transition duration-200"
+              className="px-4 py-2 bg-[#8B0D37] text-white rounded hover:bg-[#6E0B2A] transition duration-200"
               onClick={() => navigate(`/curso/${courseData.id}/contenido`)}
             >
-              Ir al contenido del curso
+              {courseData.course_url
+                ? "Marcar progreso / Ver certificado"
+                : "Ir al contenido del curso"}
             </button>
-          )}
+          </div>
         </div>
       </div>
 

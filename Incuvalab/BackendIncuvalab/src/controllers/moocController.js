@@ -96,16 +96,25 @@ const createCourse = async (req, res, next) => {
     }
     
     // Validaciones adicionales (ejemplo: tipo de datos, formato de fechas, etc.)
-    
+
+    let mentor_id = null;
+    let administrador_id = courseData.administrador_id || null;
+
+    if (req.user.rol === 'Mentor') {
+      mentor_id = await moocModel.getMentorIdByUsuario(req.user.id);
+    } else if (req.user.rol === 'Administrador') {
+      administrador_id = await moocModel.ensureAdministradorForUsuario(
+        req.user.id,
+        req.user.email
+      );
+    }
+
     const courseId = await moocModel.createCourse({
       ...courseData,
       // Enlazar el curso al mentor que lo crea; si lo crea un administrador,
       // se registra como administrador y no como mentor.
-      mentor_id: req.user.rol === 'Mentor' ? req.user.id : null,
-      administrador_id:
-        req.user.rol === 'Administrador'
-          ? req.user.id
-          : courseData.administrador_id || null
+      mentor_id,
+      administrador_id
     });
     
     res.status(201).json({
