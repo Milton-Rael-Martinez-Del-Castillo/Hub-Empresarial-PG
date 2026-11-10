@@ -57,6 +57,20 @@ const AdminLearning = ({
                 </div>
               ))}
 
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Descripción
+                </label>
+                <textarea
+                  name="description"
+                  value={formData.description || ''}
+                  onChange={handleInputChange}
+                  rows={4}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  placeholder="Descripción del curso que se mostrará en el catálogo"
+                />
+              </div>
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Conteo de Cursos
@@ -121,6 +135,7 @@ const AdminLearning = ({
                 "Proveedor",
                 "Categoría",
                 "Tipo",
+                "Descripción",
                 "Cursos",
                 "Logo",
                 "Imagen",
@@ -152,6 +167,9 @@ const AdminLearning = ({
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {mooc.type}
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-500 max-w-xs truncate" title={mooc.description || ""}>
+                    {mooc.description || "-"}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {mooc.course_count || "-"}
@@ -216,7 +234,7 @@ const AdminLearning = ({
             ) : (
               <tr>
                 <td
-                  colSpan="9"
+                  colSpan="10"
                   className="px-6 py-4 text-center text-sm text-gray-500"
                 >
                   No hay MOOCs disponibles

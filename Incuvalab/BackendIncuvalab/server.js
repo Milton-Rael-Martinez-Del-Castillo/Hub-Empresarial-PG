@@ -1,12 +1,14 @@
 const app = require('./src/app');
 const config = require('./src/config/config');
 const moocModel = require('./src/models/moocModel');
+const mentoringModel = require('./src/models/mentoringModel');
 
 const PORT = config.port || 8000;
 
 (async () => {
   try {
     await moocModel.initializeTables();
+    await mentoringModel.initializeTables();
     app.listen(PORT, () => {
       console.log(`Servidor corriendo en puerto ${PORT}`);
     });

@@ -4,10 +4,13 @@ import { useNavigate } from "react-router-dom";
 import AdminMentors from "../admin/AdminMentors";
 import AdminInspiring from "../admin/AdminInspiring";
 import AdminRevenue from "../admin/AdminRevenue";
+import AdminRevenueRequests from "../admin/AdminRevenueRequests";
 import AdminEvents from "../admin/AdminEvents";
 import AdminEventRegistrations from "../admin/AdminEventRegistrations";
 import AdminChallenger from "../admin/AdminChallenger";
 import AdminLearning from "../admin/AdminLearning";
+import AdminPartners from "../admin/AdminPartners";
+import AdminMentoring from "../admin/AdminMentoring";
 import AdminContacto from "../admin/AdminContacto";
 import AdminMenteeReport from "../admin/AdminMenteeReport";
 import axios from "axios";
@@ -24,6 +27,7 @@ function AdminDashboard() {
     type: "",
     course_count: null,
     category: "",
+    description: "",
     is_popular: false,
     is_new: false,
     is_trending: false
@@ -99,9 +103,15 @@ function AdminDashboard() {
   const [currentChallenger, setCurrentChallenger] = useState(null);
   const [showLearningForm, setShowLearningForm] = useState(false);
   const [currentLearning, setCurrentLearning] = useState(null);
-  const [logoutLoading, setLogoutLoading] = useState(false);
+  const [, setLogoutLoading] = useState(false);
   const [contactos, setContactos] = useState([]);
   const [contactosLoading, setContactosLoading] = useState(true);
+  const [revenueRequests, setRevenueRequests] = useState([]);
+  const [revenueRequestsLoading, setRevenueRequestsLoading] = useState(true);
+  const [proyectos, setProyectos] = useState([]);
+  const [proyectosLoading, setProyectosLoading] = useState(true);
+  const [mentoringSelecciones, setMentoringSelecciones] = useState([]);
+  const [mentoringLoading, setMentoringLoading] = useState(true);
 
   // Add to your useEffect
   const fetchContactos = async () => {
@@ -117,20 +127,74 @@ function AdminDashboard() {
     }
   };
 
+  const fetchRevenueRequests = async () => {
+    try {
+      const response = await fetch("http://localhost:8000/api/revenue");
+      if (!response.ok) throw new Error("Error al obtener solicitudes de revenue");
+      const data = await response.json();
+      setRevenueRequests(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setRevenueRequestsLoading(false);
+    }
+  };
+
+  const fetchProyectos = async () => {
+    try {
+      const response = await fetch("http://localhost:8000/api/proyectos");
+      if (!response.ok) throw new Error("Error al obtener los proyectos");
+      const data = await response.json();
+      setProyectos(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setProyectosLoading(false);
+    }
+  };
+
+  const fetchMentoring = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const response = await fetch("http://localhost:8000/api/mentoring", {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+      if (!response.ok) throw new Error("Error al obtener las selecciones de mentores");
+      const data = await response.json();
+      setMentoringSelecciones(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setMentoringLoading(false);
+    }
+  };
+
   const fetchLearning = async () => {
     try {
       const response = await fetch("http://localhost:8000/api/moocs/all-courses");
       if (!response.ok) throw new Error("Error al obtener MOOCs");
       const data = await response.json();
 
-      console.log("Datos recibidos de la API:", data); // Para depuración
+      // El backend responde { success, data: { categories, coursesByCategory, specialCategories } }
+      const payload = data.data || data;
+      const coursesByCategory = payload.coursesByCategory || {};
 
-      // Verificamos si data.coursesByCategory existe y es un objeto
-      if (data.coursesByCategory && typeof data.coursesByCategory === 'object') {
-        // Aplanamos todos los cursos en un solo array
-        const allCourses = Object.values(data.coursesByCategory).flat();
-        console.log("Cursos aplanados:", allCourses); // Para depuración
-        setLearningList(allCourses);
+      if (typeof coursesByCategory === "object") {
+        const allCourses = [
+          ...Object.values(coursesByCategory).flat(),
+          ...(payload.specialCategories?.popular || []),
+          ...(payload.specialCategories?.new || []),
+          ...(payload.specialCategories?.trending || []),
+        ];
+
+        // Eliminar duplicados por id (un curso puede estar en categoría y en una especial)
+        const uniqueCourses = Array.from(
+          new Map(allCourses.map((course) => [course.id, course])).values()
+        );
+
+        setLearningList(uniqueCourses);
       } else {
         console.error("Estructura de datos inesperada:", data);
         setLearningList([]);
@@ -212,6 +276,9 @@ function AdminDashboard() {
     fetchChallengers();
     fetchLearning();
     fetchContactos();
+    fetchRevenueRequests();
+    fetchProyectos();
+    fetchMentoring();
   }, []);
 
   // Handlers para Mentores
@@ -545,6 +612,20 @@ function AdminDashboard() {
   };
 
 
+  const handleRevenueRequestDelete = async (id) => {
+    try {
+      const response = await fetch(`http://localhost:8000/api/revenue/${id}`, {
+        method: "DELETE"
+      });
+
+      if (!response.ok) throw new Error("Error al eliminar la solicitud de revenue");
+
+      fetchRevenueRequests();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   const handleContactoDelete = async (id) => {
     try {
       const response = await fetch(`http://localhost:8000/api/contacto/${id}`, {
@@ -558,24 +639,63 @@ function AdminDashboard() {
       setError(err.message);
     }
   };
+
+  const handleProyectoDelete = async (id) => {
+    try {
+      const response = await fetch(`http://localhost:8000/api/proyectos/${id}`, {
+        method: "DELETE"
+      });
+
+      if (!response.ok) throw new Error("Error al eliminar el proyecto");
+
+      fetchProyectos();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleMentoringDelete = async (id) => {
+    try {
+      const token = localStorage.getItem("token");
+      const response = await fetch(`http://localhost:8000/api/mentoring/${id}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      if (!response.ok) throw new Error("Error al eliminar la selección del mentor");
+
+      fetchMentoring();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
   // Add these handlers with other handlers
   const handleLearningInputChange = (e) => {
-    const { name, value } = e.target;
-    setLearningFormData(prev => ({ ...prev, [name]: value }));
+    const { name, value, type, checked } = e.target;
+    setLearningFormData(prev => ({
+      ...prev,
+      [name]: type === "checkbox" ? checked : value
+    }));
   };
   // Update handleLearningSubmit
   const handleLearningSubmit = async (e) => {
     e.preventDefault();
     try {
       const url = currentLearning
-        ? `http://localhost:8000/api/moocs/${currentLearning.id}`
-        : "http://localhost:8000/api/moocs";
+        ? `http://localhost:8000/api/moocs/courses/${currentLearning.id}`
+        : "http://localhost:8000/api/moocs/courses";
 
       const method = currentLearning ? "PUT" : "POST";
+      const token = localStorage.getItem("token");
 
       const response = await fetch(url, {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
         body: JSON.stringify({
           ...learningFormData,
           course_count: learningFormData.course_count || null
@@ -595,6 +715,7 @@ function AdminDashboard() {
         type: "",
         course_count: null,
         category: "",
+        description: "",
         is_popular: false,
         is_new: false,
         is_trending: false
@@ -615,6 +736,7 @@ function AdminDashboard() {
       type: mooc.type || "",
       course_count: mooc.course_count || null,
       category: mooc.category || "",
+      description: mooc.description || "",
       is_popular: mooc.is_popular || false,
       is_new: mooc.is_new || false,
       is_trending: mooc.is_trending || false
@@ -622,9 +744,14 @@ function AdminDashboard() {
     setShowLearningForm(true);
   };
   const handleLearningDelete = async (id) => {
+    if (!window.confirm("¿Estás seguro de que deseas eliminar este MOOC?")) return;
     try {
-      const response = await fetch(`http://localhost:8000/api/moocs/${id}`, {
-        method: "DELETE"
+      const token = localStorage.getItem("token");
+      const response = await fetch(`http://localhost:8000/api/moocs/courses/${id}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
       });
 
       if (!response.ok) throw new Error("Error al eliminar el learning");
@@ -711,6 +838,12 @@ function AdminDashboard() {
             Gestión de Revenue
           </button>
           <button
+            onClick={() => setActiveSection('revenueRequests')}
+            className={`px-4 py-2 rounded hover:bg-[#6d0a2b] hover:text-white ${activeSection === 'revenueRequests' ? 'bg-[#8B0D37] text-white' : 'bg-gray-200 text-gray-800'}`}
+          >
+            Solicitudes Revenue
+          </button>
+          <button
             onClick={() => setActiveSection('events')}
             className={`px-4 py-2 rounded hover:bg-[#6d0a2b] hover:text-white ${activeSection === 'events' ? 'bg-[#8B0D37] text-white' : 'bg-gray-200 text-gray-800'}`}
           >
@@ -741,7 +874,57 @@ function AdminDashboard() {
           >
             Reporte Mentee
           </button>
+          <button
+            onClick={() => setActiveSection('learning')}
+            className={`px-4 py-2 rounded hover:bg-[#6d0a2b] hover:text-white ${activeSection === 'learning' ? 'bg-[#8B0D37] text-white' : 'bg-gray-200 text-gray-800'}`}
+          >
+            Gestión de Learning (MOOCs)
+          </button>
+          <button
+            onClick={() => setActiveSection('proyectos')}
+            className={`px-4 py-2 rounded hover:bg-[#6d0a2b] hover:text-white ${activeSection === 'proyectos' ? 'bg-[#8B0D37] text-white' : 'bg-gray-200 text-gray-800'}`}
+          >
+            Proyectos / Partners
+          </button>
+          <button
+            onClick={() => setActiveSection('mentoring')}
+            className={`px-4 py-2 rounded hover:bg-[#6d0a2b] hover:text-white ${activeSection === 'mentoring' ? 'bg-[#8B0D37] text-white' : 'bg-gray-200 text-gray-800'}`}
+          >
+            Selecciones de Mentores
+          </button>
         </div>
+
+        {activeSection === 'learning' && (
+          <AdminLearning
+            learningList={learningList}
+            showForm={showLearningForm}
+            currentLearning={currentLearning}
+            formData={learningFormData}
+            handleInputChange={handleLearningInputChange}
+            handleSubmit={handleLearningSubmit}
+            setShowForm={setShowLearningForm}
+            handleEdit={handleLearningEdit}
+            handleDelete={handleLearningDelete}
+          />
+        )}
+
+        {activeSection === 'proyectos' && (
+          <AdminPartners
+            proyectos={proyectos}
+            loading={proyectosLoading}
+            error={error}
+            handleDelete={handleProyectoDelete}
+          />
+        )}
+
+        {activeSection === 'mentoring' && (
+          <AdminMentoring
+            selecciones={mentoringSelecciones}
+            loading={mentoringLoading}
+            error={error}
+            handleDelete={handleMentoringDelete}
+          />
+        )}
 
         {activeSection === 'contactos' && (
           <AdminContacto
@@ -796,6 +979,16 @@ function AdminDashboard() {
             setShowForm={setShowRevenueForm}
             handleEdit={handleRevenueEdit}
             handleDelete={handleRevenueDelete}
+            setFormData={setRevenueFormData}
+          />
+        )}
+
+        {activeSection === 'revenueRequests' && (
+          <AdminRevenueRequests
+            revenueRequests={revenueRequests}
+            loading={revenueRequestsLoading}
+            error={error}
+            handleDelete={handleRevenueRequestDelete}
           />
         )}
 

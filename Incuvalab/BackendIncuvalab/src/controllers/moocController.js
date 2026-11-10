@@ -99,7 +99,13 @@ const createCourse = async (req, res, next) => {
     
     const courseId = await moocModel.createCourse({
       ...courseData,
-      mentor_id: req.user.id // Enlazar curso al mentor (usuario)
+      // Enlazar el curso al mentor que lo crea; si lo crea un administrador,
+      // se registra como administrador y no como mentor.
+      mentor_id: req.user.rol === 'Mentor' ? req.user.id : null,
+      administrador_id:
+        req.user.rol === 'Administrador'
+          ? req.user.id
+          : courseData.administrador_id || null
     });
     
     res.status(201).json({
@@ -127,7 +133,18 @@ const updateCourse = async (req, res, next) => {
       });
     }
     
-    const success = await moocModel.updateCourse(id, courseData);
+    const existing = await moocModel.getCourseById(id);
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: 'Curso no encontrado'
+      });
+    }
+
+    // Conservar los campos que no se envían (por ejemplo mentor_id o administrador_id)
+    const mergedData = { ...existing, ...courseData };
+
+    const success = await moocModel.updateCourse(id, mergedData);
     
     if (!success) {
       return res.status(404).json({

@@ -11,6 +11,7 @@ const serviciosRoutes = require('./routes/empresas_serviciosRoutes');
 const contactoRoutes = require('./routes/contactoRoutes');
 const proyectoRoutes = require('./routes/partnersRoutes');
 const revenueRoutes = require('./routes/revenueRoutes');
+const mentoringRoutes = require('./routes/mentoringRoutes');
 const authRoutes = require('./routes/authRoutes');
 const assignmentRoutes = require('./routes/assignmentRoutes');
 const path = require('path');
@@ -34,6 +35,7 @@ app.use('/api', serviciosRoutes);
 app.use('/api', contactoRoutes);
 app.use('/api', proyectoRoutes);
 app.use('/api', revenueRoutes);
+app.use('/api', mentoringRoutes);
 app.use('/api', authRoutes);
 app.use('/api', assignmentRoutes);
 

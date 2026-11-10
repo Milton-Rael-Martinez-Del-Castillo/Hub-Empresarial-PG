@@ -8,7 +8,6 @@ import expert2 from '/experto2.jpg';
 import expert3 from '/experto3.jpg';
 import expert4 from '/experto4.jpg';
 import expert5 from '/experto5.png';
-import profile1 from '/tinder.jpg'; 
 import icon1 from '/icon1.png';
 import icon2 from '/icon2.png';
 import icon3 from '/icon3.png';
@@ -16,7 +15,7 @@ import '../../styles/Partners.css';
 
 const PartnerSection = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, login, logout } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [showAll, setShowAll] = useState(false);
   const [hiddenCards, setHiddenCards] = useState([]);
   const [visibleExperts, setVisibleExperts] = useState(5);
@@ -24,32 +23,6 @@ const PartnerSection = () => {
   const [showMatchModal, setShowMatchModal] = useState(false);
   const [expertsData, setExpertsData] = useState([]);
   const [showLoginModal, setShowLoginModal] = useState(false);
-
-  useEffect(() => {
-    // Verificar autenticación al cargar el componente
-  const checkAuth = async () => {
-    try {
-      const token = localStorage.getItem('token');
-      if (token) {
-        const response = await axios.get('http://localhost:8000/api/verify-auth', {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        setIsAuthenticated(response.data.isAuthenticated);
-      } else {
-        setIsAuthenticated(false);
-      }
-    } catch (error) {
-      console.error('Error al verificar autenticación:', error);
-      setIsAuthenticated(false);
-    }
-  };
-
-    const handleStorageChange = () => {
-      checkAuth();
-    };
-     window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
-  }, []);
 
   useEffect(() => {
     const fetchMentors = async () => {
@@ -127,10 +100,6 @@ const PartnerSection = () => {
   const handleCloseMatchModal = () => {
     setInteresCount(0);
     setShowMatchModal(false);
-  };
-
-  const handleRegisterData = () => {
-    navigate('/crud-partner');
   };
 
   const handleNavigateToLogin = () => {

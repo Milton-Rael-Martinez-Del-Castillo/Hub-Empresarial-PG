@@ -179,6 +179,14 @@ Administrador se asignan de forma manual en la base de datos.
 
 ### 5.2 Funcionalidades implementadas por área
 
+La página pública `/servicios` funciona como menú de acceso a los programas de Incuvalab: seis
+tarjetas enlazan a Mentoría (`/mentoring`), Learning/MOOC (`/servicios/moocs`), Inspiring
+(`/servicios/inspiring`), Partners (`/servicios/partners`), Challenger (`/servicios/challengers`)
+y Revenue (`/servicios/revenue`). La tarjeta Revenue abre una página que consume
+`GET /api/empresas_servicios` y muestra los servicios ofrecidos (imagen, título, subtítulo,
+descripción y listado de servicios) administrados desde el panel, con un botón "Contacta con
+nosotros" que lleva al formulario `/crud-revenue`.
+
 #### a) Sistema de cursos (MOOC / aprendizaje)
 | Funcionalidad | Descripción |
 |---|---|
@@ -203,37 +211,52 @@ Administrador se asignan de forma manual en la base de datos.
 #### c) Contenidos institucionales (CRUD administrable)
 | Área | Funcionalidad |
 |---|---|
-| Mentores | Registro y gestión de mentores |
-| Eventos | Gestión de eventos (título, descripción, fecha, hora, lugar) |
-| Challengers | Gestión de retos |
-| Inspiring talks | Gestión de charlas inspiradoras |
-| Empresas/servicios | Gestión de servicios ofrecidos |
+| Mentores | Registro y gestión de mentores; se muestran públicamente en Partners |
+| Eventos | Gestión de eventos (título, descripción, fecha, hora, lugar); los eventos futuros se publican en el calendario público |
+| Challengers | Gestión de retos (título, imagen, fecha, horario, contacto, destacado) |
+| Inspiring talks | Gestión de charlas inspiradoras (título, speaker, descripción, imagen, video, contacto) |
+| Empresas/servicios | CRUD de los servicios ofrecidos; su contenido se publica en `/servicios/revenue` |
 | Contacto | Recepción y administración de mensajes de contacto |
+| Asistencias a eventos | Registro y cancelación de asistencia por usuarios autenticados; consulta administrativa |
 
-**Nota:** estas rutas no aplican middleware de autenticación en el backend; la restricción de
-acceso se implementa en el frontend mediante `ProtectedRoute` y el panel de administración.
+**Nota:** las rutas de gestión de contenidos (mentores, eventos, challengers, inspiring,
+empresas/servicios, contacto y revenue) no aplican middleware de autenticación en el backend; la
+restricción de acceso se implementa en el frontend mediante `ProtectedRoute` y el panel de
+administración. La excepción son las rutas de asistencias a eventos: el registro y la cancelación
+exigen JWT y la consulta administrativa exige rol Administrador.
 
 #### d) Formularios de captación
 | Formulario | Datos que registra |
 |---|---|
-| Contacto | nombres, correo, prefijo/teléfono, tipo de consulta, mensaje |
-| Revenue (inversión) | nombre, nº de contacto, nombre del proyecto/institución, descripción del apoyo |
-| Partners (proyectos estudiantiles) | nombre del estudiante, semestre, carrera, contacto, nombre del proyecto, descripción, tipo de proyecto, requerimiento |
+| Contacto | nombres, correo, teléfono con código de país, tipo de consulta (general, soporte, información de servicios, colaboraciones) y mensaje |
+| Revenue (inversión) | nombre, nº de contacto con código de país, nombre del proyecto/institución y descripción del apoyo |
+| Partners (proyectos estudiantiles) | nombre del estudiante, semestre (1–8), carrera, contacto con código de país, nombre del proyecto, descripción, tipo de proyecto (aula, titulación, personal) y requerimiento |
 
-Revenue y Partners solo exponen `POST` (persistencia); sus registros no se listan en el panel de
-administración. Contacto sí dispone de listado y eliminación.
+**Administración de los formularios:** Contacto dispone de `POST`, `GET` y `DELETE`; sus mensajes se
+listan con búsqueda y se eliminan desde la pestaña "Gestión de Contactos". Revenue dispone de
+`POST`, `GET` y `DELETE`; sus solicitudes se listan con búsqueda y se eliminan desde la pestaña
+"Solicitudes Revenue". Partners solo expone `POST`: sus registros se persisten, pero no tienen
+listado ni eliminación en el panel de administración.
 
 ### 5.3 Panel de administración
 
-El administrador accede a un panel con secciones para gestionar:
-- Mentores
-- Charlas inspiradoras (Inspiring)
-- Revenue / servicios (en realidad administra la tabla `empresas_servicios`)
-- Eventos
-- Registros a eventos
-- Challengers
-- Mensajes de contacto
-- Reporte de mentees
+El administrador accede a un panel con las siguientes secciones:
+
+| Sección | Funcionalidad verificada |
+|---|---|
+| Gestión de Mentores | Alta, edición y eliminación de mentores (nombre, teléfono, área, disponibilidad, imagen) |
+| Gestión de Inspiring | Alta, edición y eliminación de charlas inspiradoras |
+| Gestión de Revenue | Alta, edición y eliminación de la tabla `empresas_servicios` (imagen, título, subtítulo, descripción y lista de servicios); su contenido se publica en `/servicios/revenue` |
+| Solicitudes Revenue | Listado con búsqueda y eliminación de los registros captados por el formulario de Revenue |
+| Gestión de Eventos | Alta, edición y eliminación de eventos, con filtro por año y validación de fechas futuras al crear |
+| Registros a Eventos | Consulta de asistencias con filtros por evento, rol y búsqueda por correo o nombre del participante |
+| Gestión de Challenger | Alta, edición y eliminación de retos (incluye marca "destacado") |
+| Gestión de Contactos | Listado con búsqueda y eliminación de los mensajes del formulario de contacto |
+| Reporte Mentee | Selección de un mentee y consulta de su avance por fase (Preincubación, Incubación, Lanzamiento), tareas entregadas, pendientes y archivos |
+
+**Nota:** el panel no expone una pestaña para administrar MOOCs. El componente `AdminLearning`
+existe pero no está enlazado en el panel; la creación y edición de cursos se realiza desde el
+constructor de cursos, con creación restringida al rol Mentor en el backend.
 
 ### 5.4 Base de datos (tablas principales)
 
@@ -268,6 +291,7 @@ El administrador accede a un panel con secciones para gestionar:
 | Método | Ruta | Función |
 |---|---|---|
 | POST | `/api/login` | Inicio de sesión (JWT) |
+| GET | `/api/verify-auth` | Verificación de sesión activa |
 | POST | `/api/usuario` | Registro de usuario (roles no privilegiados) |
 | POST | `/api/verify-email` / `/api/reset-password` | Recuperación de contraseña |
 | GET | `/api/moocs/categories`, `/courses/:id`, `/subjects`, `/schools`, `/all-courses`, `/my-courses`, `/courses/:category` | Catálogo MOOC |
@@ -275,10 +299,17 @@ El administrador accede a un panel con secciones para gestionar:
 | PUT / DELETE | `/api/moocs/courses/:id` | Editar / eliminar curso (JWT) |
 | GET/POST/PUT/DELETE | `/api/mentees`, `/api/assignments`, `/api/mentee-assignments` | Mentoría y tareas |
 | POST | `/api/assignments/:id/deliver` | Entregar tarea con archivos |
-| GET/POST/PUT/DELETE | `/api/eventos`, `/api/mentor`, `/api/challenger`, `/api/inspiring`, `/api/empresas_servicios` | Gestión de contenidos |
-| GET/POST/DELETE | `/api/eventos/asistencias`, `/api/eventos/mis-asistencias`, `/api/eventos/:id/asistencia` | Registro y consulta de asistencias a eventos (JWT) |
-| POST | `/api/contacto`, `/api/revenue`, `/api/proyectos` (partners) | Formularios de captación |
-| GET/DELETE | `/api/contacto` | Administración de contacto |
+| GET/POST/PUT/DELETE | `/api/mentor` y `/api/mentor/:id` | CRUD de mentores |
+| GET/POST/PUT/DELETE | `/api/inspiring` y `/api/inspiring/:id` | CRUD de charlas inspiradoras |
+| GET/POST/PUT/DELETE | `/api/challenger` y `/api/challenger/:id` | CRUD de challengers |
+| GET/POST/PUT/DELETE | `/api/empresas_servicios` y `/api/empresas_servicios/:id` | CRUD de servicios (se publican en `/servicios/revenue`) |
+| GET/POST/PUT/DELETE | `/api/eventos` y `/api/eventos/:id` | CRUD de eventos |
+| GET | `/api/eventos/asistencias` | Consulta de asistencias a eventos (solo Administrador) |
+| GET | `/api/eventos/mis-asistencias` | Eventos a los que el usuario autenticado se registró (JWT) |
+| POST / DELETE | `/api/eventos/:id/asistencia` | Registrar / cancelar asistencia a un evento futuro (JWT) |
+| POST / GET / DELETE | `/api/contacto` y `/api/contacto/:id` | Formulario de contacto y su administración |
+| POST / GET / DELETE | `/api/revenue` y `/api/revenue/:id` | Formulario de Revenue y su administración |
+| POST | `/api/proyectos` | Formulario de Partners (solo alta) |
 
 ---
 
@@ -303,7 +334,7 @@ crowdfunding previamente desarrollada.
 | Hub empresarial central | Implementado (navegación, backend propio, base de datos y panel de administración) |
 | Módulo UMA | Implementado (información institucional, carrusel de casos de éxito y solicitudes persistentes) |
 | Módulo NAE | Implementado (carrusel administrable y solicitudes persistentes) |
-| Módulo Incuvalab (incubación) | Implementado — seguimiento por fases, mentorías, cursos |
+| Módulo Incuvalab (incubación) | Implementado — seguimiento por fases, mentorías, cursos, contenidos institucionales, eventos con asistencia y formularios de captación con su administración |
 | Módulo de integración de crowdfunding | Implementado — redirección y consulta de solo lectura (no desarrolla la plataforma) |
 | Panel de administración del Hub | Implementado — solicitudes NAE/UMA, casos NAE/UMA y vistas de integración |
 
@@ -314,12 +345,16 @@ crowdfunding previamente desarrollada.
 1. **Incuvalab — inscripción a cursos:** el botón "Inscríbete" aún no registra la inscripción
    (solo interfaz); el progreso y los cuestionarios se calculan en el cliente y no se persisten.
 2. **Incuvalab — autorización en backend:** las rutas de contenidos (mentores, eventos,
-   challengers, inspiring, empresas/servicios, contacto) no tienen middleware de autenticación; la
-   edición/eliminación de cursos solo valida el JWT, no el rol Mentor. La protección del panel es
-   efectiva en el frontend (`ProtectedRoute`), no en la API.
-3. **Incuvalab — panel administrativo:** la sección "Revenue / servicios" administra
-   `empresas_servicios`, no las solicitudes de Revenue; estas y las de Partners solo se persisten,
-   sin listado administrativo.
+   challengers, inspiring, empresas/servicios, contacto y revenue) no tienen middleware de
+   autenticación; solo `GET /api/eventos/asistencias` verifica el rol Administrador y la creación de
+   cursos valida el rol Mentor. La edición/eliminación de cursos solo valida el JWT. La protección
+   del panel es efectiva en el frontend (`ProtectedRoute`), no en la API.
+3. **Incuvalab — panel administrativo y formularios:** la sección "Gestión de Revenue" administra
+   `empresas_servicios` (cuyo contenido se publica en `/servicios/revenue`) y la sección "Solicitudes
+   Revenue" lista y elimina los registros del formulario de Revenue. El formulario de Partners solo
+   dispone de alta: sus registros no se listan ni eliminan. Además, la acción "Me interesa / No
+   interesa" de la página Partners intenta guardar la selección en `POST /api/mentoring`, endpoint
+   que no existe en el backend, por lo que esa preferencia no se persiste.
 4. **Seguridad:** ambos backends usan un secreto JWT de respaldo hardcodeado si falta
    `JWT_SECRET`; debe configurarse siempre por entorno. La recuperación de contraseña no envía
    correo real.
@@ -335,7 +370,9 @@ crowdfunding previamente desarrollada.
 - **Desarrollo propio:** Hub Empresarial (navegación, backend Express/MySQL y panel de
   administración), Módulo UMA (informativo, carrusel administrable + solicitudes), Módulo NAE
   (carrusel administrable + solicitudes), Módulo Incuvalab (autenticación, roles, cursos MOOC,
-  mentoría por fases, gestión de contenidos y panel de administración).
+  mentoría por fases, gestión de contenidos, eventos con registro de asistencia, formularios de
+  captación —contacto y revenue con listado/eliminación, partners solo alta— y panel de
+  administración).
 - **Integración externa:** Crowdfunding (el Hub redirige a la plataforma externa y muestra sus
   proyectos en modo lectura; no gestiona transacciones).
 - **Tecnología:** React, Node.js/Express, MySQL, Docker; seguridad con JWT y hash de contraseñas.
