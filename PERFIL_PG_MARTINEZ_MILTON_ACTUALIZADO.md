@@ -151,7 +151,7 @@ Implementado principalmente en Incuvalab y complementado con la autenticación d
 
 - Registro e inicio de sesión con autenticación segura.
 - Contraseñas almacenadas con hash (bcrypt) y sesiones gestionadas mediante tokens JWT.
-- Gestión de roles: Administrador, Mentor, Emprendedor, Estudiante e Institución. El registro público permite únicamente los roles Emprendedor, Estudiante e Institución; los roles Mentor y Administrador se asignan de forma manual en la base de datos, ya que no existe una interfaz de gestión de usuarios.
+- Gestión de roles: Administrador, Mentor, Emprendedor, Estudiante e Institución. El registro público permite únicamente los roles Emprendedor, Estudiante e Institución; los roles Mentor y Administrador se asignan de forma manual en la base de datos, ya que no existe una interfaz de gestión de usuarios.,
 - Validación de la fortaleza de contraseña en el registro (mínimo 8 caracteres, mayúscula, minúscula, número y carácter especial) y validación del formato de correo.
 - Verificación de sesión activa y recuperación de contraseña mediante la validación del correo registrado y el establecimiento de una nueva contraseña.
 - Protección de rutas en el frontend mediante componentes de ruta protegida; el panel administrativo de Incuvalab restringe el acceso al rol Administrador y el panel del Hub exige token JWT de administrador.

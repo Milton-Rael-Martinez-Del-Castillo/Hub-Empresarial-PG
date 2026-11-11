@@ -193,10 +193,14 @@ nosotros" que lleva al formulario `/crud-revenue`.
 | Catálogo de cursos | Cursos con categorías, materias, escuelas y filtros |
 | Búsqueda de cursos | Por título, proveedor, tipo y materia |
 | Detalle de curso | Pestañas de visión general, temario, instructores y recursos |
-| Crear curso | Solo rol Mentor (`authMentor`); queda enlazado a su `mentor_id` |
-| Editar / eliminar curso | Requiere JWT, pero el backend no vuelve a verificar el rol Mentor |
-| Contenido de curso | Diapositivas con video, texto embebido, cuestionarios y recursos |
-| Mi progreso | Indicador calculado en el cliente según la diapositiva actual; no se persiste |
+| Crear curso | Roles Mentor y Administrador (`authMentorOrAdmin`); se enlaza a `mentor_id` o `administrador_id` resuelto por `usuario_id` |
+| Editar / eliminar curso | Roles Mentor y Administrador (`authMentorOrAdmin`) |
+| Contenido de curso | Diapositivas con video, texto embebido, cuestionarios y recursos (tabla `mooc_course_slides`) |
+| Inscripción a curso | `POST /api/moocs/courses/:id/enroll`; una inscripción por usuario y curso (`mooc_enrollments`) |
+| Progreso persistente | Marcar lección completada (`mooc_slide_progress`); el progreso se recalcula y guarda en la inscripción |
+| Finalización de curso | `POST /api/moocs/enrollments/:id/complete`; marca la inscripción como completada al 100 % |
+| Certificados | Emisión automática al completar (`mooc_certificates`); página pública `/certificados/:codigo` y "Mis inscripciones" (`/mis-inscripciones`) |
+| Cursos externos | Campo `course_url`: el curso se abre en el proveedor externo y también puede marcarse como completado y certificarse en Incuvalab |
 | Cuestionarios | Calificación en el cliente; no se registran los resultados |
 
 #### b) Mentoría y asignaciones (incubación)
@@ -207,6 +211,7 @@ nosotros" que lleva al formulario `/crud-revenue`.
 | Fases de incubación | Preincubación, Incubación, Lanzamiento |
 | Entrega de avances | El emprendedor sube su entrega (archivos validados con multer) |
 | Reporte de mentees | El administrador consulta avance por fase |
+| Selección de mentores | Botones "Me interesa / No me interesa" en Partners; se persisten en `mentoring` (usuario, mentor y fecha) y se consultan desde el panel |
 
 #### c) Contenidos institucionales (CRUD administrable)
 | Área | Funcionalidad |
@@ -222,8 +227,9 @@ nosotros" que lleva al formulario `/crud-revenue`.
 **Nota:** las rutas de gestión de contenidos (mentores, eventos, challengers, inspiring,
 empresas/servicios, contacto y revenue) no aplican middleware de autenticación en el backend; la
 restricción de acceso se implementa en el frontend mediante `ProtectedRoute` y el panel de
-administración. La excepción son las rutas de asistencias a eventos: el registro y la cancelación
-exigen JWT y la consulta administrativa exige rol Administrador.
+administración. Las excepciones son: asistencias a eventos (registro/cancelación con JWT y consulta
+administrativa con rol Administrador), cursos (`authMentorOrAdmin`) e inscripción, progreso y
+certificados (JWT).
 
 #### d) Formularios de captación
 | Formulario | Datos que registra |
@@ -235,8 +241,8 @@ exigen JWT y la consulta administrativa exige rol Administrador.
 **Administración de los formularios:** Contacto dispone de `POST`, `GET` y `DELETE`; sus mensajes se
 listan con búsqueda y se eliminan desde la pestaña "Gestión de Contactos". Revenue dispone de
 `POST`, `GET` y `DELETE`; sus solicitudes se listan con búsqueda y se eliminan desde la pestaña
-"Solicitudes Revenue". Partners solo expone `POST`: sus registros se persisten, pero no tienen
-listado ni eliminación en el panel de administración.
+"Solicitudes Revenue". Partners dispone de `POST`, `GET` y `DELETE`; sus registros se listan y
+eliminan desde la pestaña "Proyectos / Partners".
 
 ### 5.3 Panel de administración
 
@@ -245,6 +251,7 @@ El administrador accede a un panel con las siguientes secciones:
 | Sección | Funcionalidad verificada |
 |---|---|
 | Gestión de Mentores | Alta, edición y eliminación de mentores (nombre, teléfono, área, disponibilidad, imagen) |
+| Gestión de Learning (MOOCs) | Alta, edición y eliminación de cursos (título, proveedor, imágenes, tipo, categoría, descripción y `course_url` para cursos externos) |
 | Gestión de Inspiring | Alta, edición y eliminación de charlas inspiradoras |
 | Gestión de Revenue | Alta, edición y eliminación de la tabla `empresas_servicios` (imagen, título, subtítulo, descripción y lista de servicios); su contenido se publica en `/servicios/revenue` |
 | Solicitudes Revenue | Listado con búsqueda y eliminación de los registros captados por el formulario de Revenue |
@@ -252,20 +259,24 @@ El administrador accede a un panel con las siguientes secciones:
 | Registros a Eventos | Consulta de asistencias con filtros por evento, rol y búsqueda por correo o nombre del participante |
 | Gestión de Challenger | Alta, edición y eliminación de retos (incluye marca "destacado") |
 | Gestión de Contactos | Listado con búsqueda y eliminación de los mensajes del formulario de contacto |
+| Proyectos / Partners | Listado con búsqueda y eliminación de los proyectos captados por el formulario de Partners |
+| Selecciones de Mentores | Consulta y eliminación de las selecciones "Me interesa / No me interesa" registradas en Partners |
 | Reporte Mentee | Selección de un mentee y consulta de su avance por fase (Preincubación, Incubación, Lanzamiento), tareas entregadas, pendientes y archivos |
 
-**Nota:** el panel no expone una pestaña para administrar MOOCs. El componente `AdminLearning`
-existe pero no está enlazado en el panel; la creación y edición de cursos se realiza desde el
-constructor de cursos, con creación restringida al rol Mentor en el backend.
+**Nota:** el panel incluye la pestaña "Gestión de Learning (MOOCs)" (`AdminLearning`), donde el
+administrador puede crear, editar y eliminar cursos, incluida la URL de un curso externo. La
+creación y edición están permitidas a los roles Mentor y Administrador en el backend
+(`authMentorOrAdmin`).
 
 ### 5.4 Base de datos (tablas principales)
 
 **Hub Empresarial:** `admin_usuario`, `nae_solicitudes`, `uma_solicitudes`, `nae_casos_exito`, `uma_casos_exito`.
 
-**Incuvalab:** `usuario`, `mooc_catalog`, `mooc_subjects`, `mooc_course_subjects`, `mooc_schools`,
-`mooc_school_subjects`, `mooc_course_slides`, `assignamet`, `file`, `curso`, `eventos`,
-`evento_asistencia`, `mentor`, `challenger`, `inspiring`, `empresas_servicios`, `contactos`,
-`partners`, `revenue`.
+**Incuvalab:** `usuario`, `administrador`, `mentor`, `mooc_catalog` (incluye `course_url` para
+cursos externos), `mooc_subjects`, `mooc_course_subjects`, `mooc_schools`, `mooc_school_subjects`,
+`mooc_course_slides`, `mooc_enrollments`, `mooc_slide_progress`, `mooc_certificates`, `mentoring`,
+`assignamet`, `file`, `curso`, `eventos`, `evento_asistencia`, `challenger`, `inspiring`,
+`empresas_servicios`, `contactos`, `partners`, `revenue`.
 
 ### 5.5 API — principales endpoints
 
@@ -295,8 +306,15 @@ constructor de cursos, con creación restringida al rol Mentor en el backend.
 | POST | `/api/usuario` | Registro de usuario (roles no privilegiados) |
 | POST | `/api/verify-email` / `/api/reset-password` | Recuperación de contraseña |
 | GET | `/api/moocs/categories`, `/courses/:id`, `/subjects`, `/schools`, `/all-courses`, `/my-courses`, `/courses/:category` | Catálogo MOOC |
-| POST | `/api/moocs/courses` | Crear curso (Mentor) |
-| PUT / DELETE | `/api/moocs/courses/:id` | Editar / eliminar curso (JWT) |
+| POST | `/api/moocs/courses` | Crear curso (Mentor/Administrador) |
+| PUT / DELETE | `/api/moocs/courses/:id` | Editar / eliminar curso (Mentor/Administrador) |
+| POST | `/api/moocs/courses/:id/enroll` | Inscribir al usuario autenticado en un curso |
+| GET | `/api/moocs/courses/:id/enrollment` | Inscripción, progreso y certificado del usuario en el curso |
+| GET | `/api/moocs/my-enrollments` | Cursos en los que el usuario está inscrito |
+| POST | `/api/moocs/enrollments/:id/slides/:slideId/complete` | Marcar una lección como completada |
+| POST | `/api/moocs/enrollments/:id/complete` | Finalizar el curso (100 %) y emitir certificado |
+| GET | `/api/moocs/my-certificates` | Certificados del usuario autenticado |
+| GET | `/api/moocs/certificates/:codigo` | Verificación pública de un certificado |
 | GET/POST/PUT/DELETE | `/api/mentees`, `/api/assignments`, `/api/mentee-assignments` | Mentoría y tareas |
 | POST | `/api/assignments/:id/deliver` | Entregar tarea con archivos |
 | GET/POST/PUT/DELETE | `/api/mentor` y `/api/mentor/:id` | CRUD de mentores |
@@ -309,7 +327,8 @@ constructor de cursos, con creación restringida al rol Mentor en el backend.
 | POST / DELETE | `/api/eventos/:id/asistencia` | Registrar / cancelar asistencia a un evento futuro (JWT) |
 | POST / GET / DELETE | `/api/contacto` y `/api/contacto/:id` | Formulario de contacto y su administración |
 | POST / GET / DELETE | `/api/revenue` y `/api/revenue/:id` | Formulario de Revenue y su administración |
-| POST | `/api/proyectos` | Formulario de Partners (solo alta) |
+| POST / GET / DELETE | `/api/proyectos` y `/api/proyectos/:id` | Formulario de Partners, su listado y eliminación |
+| POST / GET / DELETE | `/api/mentoring` y `/api/mentoring/:id` | Selección "Me interesa / No me interesa" de mentores (JWT) |
 
 ---
 
@@ -334,27 +353,25 @@ crowdfunding previamente desarrollada.
 | Hub empresarial central | Implementado (navegación, backend propio, base de datos y panel de administración) |
 | Módulo UMA | Implementado (información institucional, carrusel de casos de éxito y solicitudes persistentes) |
 | Módulo NAE | Implementado (carrusel administrable y solicitudes persistentes) |
-| Módulo Incuvalab (incubación) | Implementado — seguimiento por fases, mentorías, cursos, contenidos institucionales, eventos con asistencia y formularios de captación con su administración |
+| Módulo Incuvalab (incubación) | Implementado — seguimiento por fases, mentorías, cursos MOOC con inscripción, progreso persistente y certificados (incluidos cursos externos), contenidos institucionales, eventos con asistencia y formularios de captación con su administración |
 | Módulo de integración de crowdfunding | Implementado — redirección y consulta de solo lectura (no desarrolla la plataforma) |
 | Panel de administración del Hub | Implementado — solicitudes NAE/UMA, casos NAE/UMA y vistas de integración |
+| Panel de administración de Incuvalab | Implementado — MOOCs, mentores, partners, selecciones de mentores, eventos, challengers, inspiring, servicios, contactos y revenue |
 
 ---
 
 ## 8. LIMITACIONES / PENDIENTES DETECTADAS EN LA VERSIÓN ACTUAL
 
-1. **Incuvalab — inscripción a cursos:** el botón "Inscríbete" aún no registra la inscripción
-   (solo interfaz); el progreso y los cuestionarios se calculan en el cliente y no se persisten.
+1. **Incuvalab — cuestionarios:** la calificación de los cuestionarios se calcula en el cliente y
+   no se registran los resultados.
 2. **Incuvalab — autorización en backend:** las rutas de contenidos (mentores, eventos,
    challengers, inspiring, empresas/servicios, contacto y revenue) no tienen middleware de
-   autenticación; solo `GET /api/eventos/asistencias` verifica el rol Administrador y la creación de
-   cursos valida el rol Mentor. La edición/eliminación de cursos solo valida el JWT. La protección
-   del panel es efectiva en el frontend (`ProtectedRoute`), no en la API.
-3. **Incuvalab — panel administrativo y formularios:** la sección "Gestión de Revenue" administra
-   `empresas_servicios` (cuyo contenido se publica en `/servicios/revenue`) y la sección "Solicitudes
-   Revenue" lista y elimina los registros del formulario de Revenue. El formulario de Partners solo
-   dispone de alta: sus registros no se listan ni eliminan. Además, la acción "Me interesa / No
-   interesa" de la página Partners intenta guardar la selección en `POST /api/mentoring`, endpoint
-   que no existe en el backend, por lo que esa preferencia no se persiste.
+   autenticación; solo las asistencias a eventos, los cursos (`authMentorOrAdmin`) y las rutas de
+   inscripción/progreso/certificado (JWT) validan autenticación. La protección del panel es
+   efectiva en el frontend (`ProtectedRoute`), no en toda la API.
+3. **Incuvalab — certificación:** el certificado lo emite Incuvalab al marcar el curso como
+   completado. En cursos externos la finalización es autodeclarada por el usuario (no se valida
+   contra el proveedor externo).
 4. **Seguridad:** ambos backends usan un secreto JWT de respaldo hardcodeado si falta
    `JWT_SECRET`; debe configurarse siempre por entorno. La recuperación de contraseña no envía
    correo real.
@@ -369,10 +386,11 @@ crowdfunding previamente desarrollada.
 
 - **Desarrollo propio:** Hub Empresarial (navegación, backend Express/MySQL y panel de
   administración), Módulo UMA (informativo, carrusel administrable + solicitudes), Módulo NAE
-  (carrusel administrable + solicitudes), Módulo Incuvalab (autenticación, roles, cursos MOOC,
-  mentoría por fases, gestión de contenidos, eventos con registro de asistencia, formularios de
-  captación —contacto y revenue con listado/eliminación, partners solo alta— y panel de
-  administración).
+  (carrusel administrable + solicitudes), Módulo Incuvalab (autenticación, roles, cursos MOOC con
+  inscripción, progreso persistente y certificados —incluidos cursos externos—, mentoría por fases,
+  gestión de contenidos, eventos con registro de asistencia, formularios de captación —contacto,
+  revenue y partners con listado/eliminación— y panel de administración con MOOCs, partners y
+  selecciones de mentores).
 - **Integración externa:** Crowdfunding (el Hub redirige a la plataforma externa y muestra sus
   proyectos en modo lectura; no gestiona transacciones).
 - **Tecnología:** React, Node.js/Express, MySQL, Docker; seguridad con JWT y hash de contraseñas.
